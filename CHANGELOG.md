@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+Add `pgerr`, `seal`, `netguard`, and `mmdb` to both module catalogs. Cover PostgreSQL constraint errors, field encryption, outbound HTTP requests, and IP geolocation in the handbook.
+
 ## [1.0.1] - 2026-11-26
 
 Link published module releases and update the handbook recipes to use them. Explain cookie routing, trusted proxies, configuration writes and streaming deadlines.

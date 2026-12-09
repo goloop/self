@@ -38,6 +38,7 @@
   `env`, `opt`, `yaml` · рецепт [`001-configuration`](recipes/001-configuration/)
 - [02. JSON HTTP API без фреймворка](chapters/02-http-json-api.uk.md) -
   `mux`, `resp`, `middlewares` · рецепт [`002-http-json-api`](recipes/002-http-json-api/)
+  · [Запит до стрічки через `netguard`](chapters/02-http-json-api.uk.md#запит-до-url-користувача)
 - [03. Валідація й чистка вводу](chapters/03-validate-and-clean.uk.md) -
   `is`, `norm` · рецепт [`003-validate-and-clean`](recipes/003-validate-and-clean/)
 
@@ -45,6 +46,7 @@
 
 - [04. Типобезпечний PostgreSQL з міграціями](chapters/04-postgresql.uk.md) -
   `pgc` · рецепт [`004-postgresql`](recipes/004-postgresql/)
+  · [Застосування `pgerr` і `seal` у запитах](chapters/04-postgresql.uk.md#помилки-обмежень-та-зашифровані-поля)
 - [05. Запитати мовну модель, змінити провайдера](chapters/05-ai.uk.md) -
   `ai`, `anthropic`, `openai` · рецепт [`005-ai`](recipes/005-ai/)
 - [06. Сесії, токени й паролі](chapters/06-auth.uk.md) - `auth`, `jwt`,
@@ -63,8 +65,8 @@
 
 ### Частина IV - Патерни з бойових проєктів
 
-Патерни зі служб, що ганяють увесь стек GoLoop у продакшні. Вони будують на
-модулях Частин I-III, а не вводять нові.
+Ці приклади взято із сервісів, що працюють на GoLoop у продакшні. Вони
+спираються на рецепти з частин I–III.
 
 - [11. Вхід, який переживе продакшн](chapters/11-hardened-signin.uk.md) -
   `env`, `jwt`, `argon2id`, `auth`, `middlewares`, `mux`, `resp`
@@ -73,6 +75,7 @@
   `auth/authtest` · рецепт [`012-refresh-lifecycle`](recipes/012-refresh-lifecycle/)
 - [13. За зворотним проксі](chapters/13-reverse-proxy.uk.md) - `middlewares`
   (RealIP, RateLimit, контекст-логер) · рецепт [`013-reverse-proxy`](recipes/013-reverse-proxy/)
+  · [Визначення країни за допомогою `mmdb`](chapters/13-reverse-proxy.uk.md#визначення-країни)
 - [14. AI у продакшн-формі](chapters/14-ai-production.uk.md) - `ai`, `anthropic`,
   `openai` · рецепт [`014-ai-production`](recipes/014-ai-production/)
 - [15. Помилки, на які фронтенд робить switch](chapters/15-error-slugs.uk.md) - `resp`,

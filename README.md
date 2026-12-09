@@ -23,8 +23,9 @@ The current group is:
 
 - **Foundation:** `ai` (with the provider drivers `anthropic`, `openai`,
   `gemini`, `grok`, `deepseek`, `openrouter`, `ollama`, `mistral`, `cohere`),
-  `env`, `g`, `git`, `is`, `key`, `kind`, `log`, `middlewares`, `mux`, `norm`, `opt`, `pgc`,
-  `qp`, `resp`, `scs`, `set`, `slug`, `t13n`, `trit`, `websocket`, `yaml`.
+  `env`, `g`, `git`, `is`, `key`, `kind`, `log`, `middlewares`, `mmdb`, `mux`,
+  `netguard`, `norm`, `opt`, `pgc`, `pgerr`, `qp`, `resp`, `scs`, `seal`,
+  `set`, `slug`, `t13n`, `trit`, `websocket`, `yaml`.
 - **Application:** `app`, `observe`, `jwt`, `auth`, `argon2id`, `session`, `mail`, `cli`, `creem`, `paddle`, `ledger`.
 
 Together they cover the boring but important edges of application code: reading
@@ -90,7 +91,9 @@ leaves open:
 | **HTTP edge** | `mux`, `middlewares` | Route requests over `net/http.ServeMux`; add request IDs, real IP, recovery, logging, CORS. |
 | **Handlers** | `qp`, `resp`, `is` | Read typed query parameters, validate input, write JSON/other responses. |
 | **Identity** | `auth`, `argon2id`, `jwt`, `session` | Hash passwords, issue and verify tokens, protect routes, keep browser sessions. |
-| **Data** | `pgc` | Compile SQL into type-safe Go against PostgreSQL. |
+| **Data** | `pgc`, `pgerr`, `seal` | Compile SQL into typed Go, classify PostgreSQL errors, and encrypt sensitive fields before storage. |
+| **Outbound connections** | `netguard` | Check URLs and restrict the destination IPs and ports a client can dial. |
+| **IP geolocation** | `mmdb` | Look up countries and other location data in a local MMDB file. |
 | **Realtime / AI** | `websocket`, `ai` | Speak RFC 6455; call LLM providers behind one interface. |
 | **Observability** | `observe`, `log` | Expose `/healthz` and `/readyz`; produce operational logs. |
 | **Scaffolding** | `cli` | A command-line tool that generates and inspects goloop-first projects. |
@@ -176,7 +179,7 @@ nothing above requires the rest of the group.
 
 ## Contents
 
-Jump to a package; each section ends with links to its repository and reference.
+Jump to a package for its API and usage examples.
 See [Building a service](#building-a-service) for how they fit together.
 
 **Foundation**
@@ -190,13 +193,17 @@ See [Building a service](#building-a-service) for how they fit together.
 - [**kind** - cached reflection for parser and decoder authors](#kind)
 - [**log** - multi-output leveled logging](#log)
 - [**middlewares** - net/http middleware: request ID, real IP, recovery, logging and more](#middlewares)
+- [**mmdb** - country and geolocation lookups by IP address](#mmdb)
 - [**mux** - ergonomic routing over net/http.ServeMux](#mux)
+- [**netguard** - SSRF protection for outbound HTTP and TCP](#netguard)
 - [**norm** - normalize user input to canonical form and validate](#norm)
 - [**opt** - command-line argument parsing into structs](#opt)
 - [**pgc** - SQL queries compiled into type-safe Go for PostgreSQL](#pgc)
+- [**pgerr** - PostgreSQL error codes and constraint names](#pgerr)
 - [**qp** - typed URL query parameter parsing](#qp)
 - [**resp** - HTTP response helpers on top of net/http](#resp)
 - [**scs** - string case conversion and detection](#scs)
+- [**seal** - authenticated encryption for database fields with key rotation](#seal)
 - [**set** - generic comparable sets](#set)
 - [**slug** - URL-friendly slugs from Unicode text](#slug)
 - [**t13n** - Unicode-to-ASCII transliteration](#t13n)
@@ -523,6 +530,24 @@ func main() {
 
 **Learn more:** [github.com/goloop/middlewares](https://github.com/goloop/middlewares) · [reference](https://pkg.go.dev/github.com/goloop/middlewares)
 
+## mmdb
+
+`github.com/goloop/mmdb` reads IP geolocation databases in MMDB format.
+Open the file once with `mmdb.Open`, share the reader across requests, and
+close it at shutdown. It uses read-only memory mapping on supported platforms.
+`Country` returns a two-letter code or an empty string when the country is
+unknown. Use a field path to read other data, such as a city name in a
+particular language.
+
+```go
+func cityName(db *mmdb.Reader, ip netip.Addr, lang string) (string, bool, error) {
+	return db.LookupString(ip, "city", "names", lang)
+}
+```
+
+[Looking up a visitor's country behind a reverse proxy](goloop-handbook/chapters/13-reverse-proxy.md#country-lookup)
+· [API reference](https://github.com/goloop/mmdb/blob/v1.0.0/DOC.md)
+
 ## mux
 
 `mux` is a small routing layer over the standard `net/http.ServeMux`. Since Go
@@ -563,6 +588,28 @@ func main() {
 ```
 
 **Learn more:** [github.com/goloop/mux](https://github.com/goloop/mux) · [reference](https://pkg.go.dev/github.com/goloop/mux)
+
+## netguard
+
+`github.com/goloop/netguard` checks a user-supplied URL before the request
+and the resolved IP address before each connection. By default its HTTP client
+allows public destinations on ports 80 and 443 and returns the first redirect
+response. The client below follows up to two redirects and requires HTTPS on
+every hop. Build it once and reuse it.
+
+```go
+func feedClient() (*http.Client, error) {
+	guard, err := netguard.New(netguard.Options{HTTPSOnly: true, MaxRedirects: 2})
+	if err != nil {
+		return nil, err
+	}
+	return guard.Client(), nil
+}
+```
+
+For other TCP protocols, use `guard.Dialer()` with the required destination
+ports. [Fetching URLs from an HTTP handler](goloop-handbook/chapters/02-http-json-api.md#fetching-a-user-supplied-url)
+· [API reference](https://github.com/goloop/netguard/blob/v1.0.0/DOC.md)
 
 ## norm
 
@@ -676,6 +723,23 @@ code do not change incompatibly within v1.
 
 **Learn more:** [github.com/goloop/pgc](https://github.com/goloop/pgc) · [reference](https://pkg.go.dev/github.com/goloop/pgc)
 
+## pgerr
+
+`github.com/goloop/pgerr` reads SQLSTATE from PostgreSQL errors at runtime,
+including wrapped errors. Two unique constraints can both return `23505`.
+Use the constraint name to recognize a duplicate email. The package reads the
+code through the driver's `SQLState() string` method and the constraint name
+from an exported `ConstraintName` string field on the error.
+
+```go
+func emailAlreadyUsed(err error) bool {
+	return pgerr.IsUniqueViolation(err) && pgerr.Constraint(err) == "users_email_key"
+}
+```
+
+[Handling errors from PostgreSQL queries](goloop-handbook/chapters/04-postgresql.md#constraint-errors-and-encrypted-fields)
+· [API reference](https://github.com/goloop/pgerr/blob/v1.0.0/DOC.md)
+
 ## qp
 
 `qp` reads URL query parameters into typed Go values. It replaces the repeated
@@ -771,6 +835,25 @@ func main() {
 ```
 
 **Learn more:** [github.com/goloop/scs](https://github.com/goloop/scs) · [reference](https://pkg.go.dev/github.com/goloop/scs/v2)
+
+## seal
+
+`github.com/goloop/seal` encrypts database fields with AES-256-GCM. Build a
+key ring with `seal.Parse` and keep the keys outside the database. The first
+key encrypts new values. During rotation, deploy the new key last on every
+process before moving it to the front. Keep the old key until all values it
+encrypted have been re-encrypted.
+
+```go
+func encryptNote(ring *seal.Ring, userID string, note []byte) (string, error) {
+	return ring.Seal([]byte("users.note\x00"+userID), note)
+}
+```
+
+Rebuild the context from the same field name and user ID when calling
+`ring.Open`. This binds the ciphertext to that user's field.
+[Storing sensitive fields in PostgreSQL](goloop-handbook/chapters/04-postgresql.md#constraint-errors-and-encrypted-fields)
+· [API reference](https://github.com/goloop/seal/blob/v1.0.0/DOC.md)
 
 ## set
 
@@ -1285,6 +1368,11 @@ and `g` inside business logic, `key` for public reversible IDs, `kind` when a
 parser or decoder needs to introspect types, `scs`, `slug` and `t13n` for
 string processing, and `trit` whenever unknown state is a first-class value.
 
+Use `pgerr` when a response depends on which database constraint failed, and
+`seal` when a stored field needs to be encrypted and read back later. For a
+URL a user wants your service to fetch, use `netguard`. For a country lookup
+from a client IP, use `mmdb`.
+
 For the shape of a whole service, reach for the application layer: `app` to own
 the start/stop lifecycle and graceful shutdown, `observe` for health and
 readiness endpoints, `auth`, `jwt` and `session` for tokens, route protection
@@ -1297,7 +1385,8 @@ install only the module that closes the specific problem in front of you.
 
 ## Module versions
 
-Published module versions as of 26 November 2026.
+The first releases of `pgerr`, `seal`, `netguard`, and `mmdb` were published on
+9 December 2026. The other versions in the table were recorded on 26 November 2026.
 
 | Module | Version | Changes |
 |---|---|---|
@@ -1324,8 +1413,10 @@ Published module versions as of 26 November 2026.
 | [mail](https://github.com/goloop/mail) | v1.0.0 | Encode attachments in one buffer and interrupt SMTP setup on cancellation. |
 | [middlewares](https://github.com/goloop/middlewares) | [v1.1.0](https://github.com/goloop/middlewares/tree/v1.1.0) | Vary cached CORS responses and optionally cap rate limit storage.
 | [mistral](https://github.com/goloop/mistral) | [v1.1.6](https://github.com/goloop/mistral/tree/v1.1.6) | Reject partial embeddings and validate streaming tool arguments.
+| [mmdb](https://github.com/goloop/mmdb) | [v1.0.0](https://github.com/goloop/mmdb/tree/v1.0.0) | Look up country codes and other geolocation data by IP in MMDB files. |
 | [mobilesam](https://github.com/goloop/mobilesam) | [v0.0.2](https://github.com/goloop/mobilesam/tree/v0.0.2) | ONNX Runtime adapter and HTTP service for prompt-based image segmentation. |
 | [mux](https://github.com/goloop/mux) | v1.4.1 | Reviewed without code changes. |
+| [netguard](https://github.com/goloop/netguard) | [v1.0.0](https://github.com/goloop/netguard/tree/v1.0.0) | Check outbound URLs, redirect targets, and destination IP addresses. |
 | [norm](https://github.com/goloop/norm) | [v1.0.3](https://github.com/goloop/norm/tree/v1.0.3) | Normalize IP addresses with a single parse. |
 | [observe](https://github.com/goloop/observe) | [v1.0.1](https://github.com/goloop/observe/tree/v1.0.1) | Share in-flight readiness checks between overlapping probes. |
 | [ollama](https://github.com/goloop/ollama) | [v1.1.5](https://github.com/goloop/ollama/tree/v1.1.5) | Keep streams open after headers arrive and detect incomplete responses. |
@@ -1334,9 +1425,11 @@ Published module versions as of 26 November 2026.
 | [opt](https://github.com/goloop/opt) | v2.4.1 | Preserve literal separators and reject negated non-boolean options. |
 | [paddle](https://github.com/goloop/paddle) | v1.0.0 | Publish the existing payment and webhook API as version 1.0.0. |
 | [pgc](https://github.com/goloop/pgc) | [v1.0.4](https://github.com/goloop/pgc/tree/v1.0.4) | Verify offline generation from lock files and run PostgreSQL integration checks.
+| [pgerr](https://github.com/goloop/pgerr) | [v1.0.0](https://github.com/goloop/pgerr/tree/v1.0.0) | Read SQLSTATE codes and constraint names from PostgreSQL errors. |
 | [qp](https://github.com/goloop/qp) | v2.2.1 | Apply slice clamps and avoid copying fallback values twice. |
 | [resp](https://github.com/goloop/resp) | v2.3.2 | Recognize single-value headers regardless of letter case. |
 | [scs](https://github.com/goloop/scs) | v2.1.2 | Normalize words without an intermediate rune buffer. |
+| [seal](https://github.com/goloop/seal) | [v1.0.0](https://github.com/goloop/seal/tree/v1.0.0) | Encrypt database fields with AES-256-GCM and rotate encryption keys. |
 | [segment](https://github.com/goloop/segment) | [v0.0.1](https://github.com/goloop/segment/tree/v0.0.1) | Go types, masks and exact contours for image segmentation. |
 | [self](https://github.com/goloop/self) | v1.0.1 | Link published releases and update the runnable recipes.
 | [session](https://github.com/goloop/session) | v1.0.0 | Verify cookie signatures without copying their signed prefix. |
@@ -1348,7 +1441,7 @@ Published module versions as of 26 November 2026.
 | [websocket](https://github.com/goloop/websocket) | v1.0.1 | Clamp upgrade read limits and validate split UTF-8 without copying frames. |
 | [yaml](https://github.com/goloop/yaml) | v1.0.1 | Handle recursive values, custom converters, and float32 overflow safely. |
 
-Handbook recipes retain their published minimum dependencies. Workspace validation uses the local versions above; update dependencies in your own project after the tags are published to receive the fixes.
+Each runnable handbook recipe lists its minimum module versions in `go.mod`.
 
 ## creem
 

@@ -210,6 +210,20 @@ in the database, and the generated code preserves it: reach for a `COALESCE` in
 the query only when you genuinely want to collapse the two. A `NOT NULL` json
 column stays a plain `json.RawMessage`.
 
+## Constraint errors and encrypted fields
+
+If a migration makes note titles unique, inserting a duplicate returns SQLSTATE
+`23505`. The handler can recognize it with `pgerr.IsUniqueViolation(err)`.
+If several columns have unique constraints and the driver exposes a
+`ConstraintName` field, check `pgerr.Constraint(err)` before telling the caller
+the title is taken. [Checking a specific constraint](../../README.md#pgerr)
+
+For private notes, encrypt the body with `ring.Seal` before passing it to
+`CreateNote`. Its ciphertext fits the existing `text` column. Use the field
+name and a stable identifier known before insertion, such as the owner's ID,
+as the encryption context. Rebuild the same context to read the body with
+`ring.Open`. [Field encryption and key rotation](../../README.md#seal)
+
 ## What you learned
 
 - `pgc` has two command-line jobs: `pgc migrate` (apply the schema) and

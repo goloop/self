@@ -165,6 +165,15 @@ returns `204` with no body; and the deleted user is then `404`. The list honors
 `limit=2` and the `q` filter, and rejects `limit=999` back to the default `20`
 rather than clamping it.
 
+## Fetching a user-supplied URL
+
+If a handler accepts a feed URL, create a `netguard` client at startup and
+reuse it across requests. Build the outbound request with
+`http.NewRequestWithContext(r.Context(), http.MethodGet, feedURL, nil)` so
+a disconnect from the caller cancels the fetch. Send it with the guarded
+client's `Do` method. The guard checks each redirect you allow and the
+destination IP before opening a connection. [Client configuration](../../README.md#netguard)
+
 ## What you learned
 
 - `mux` routes with the standard `GET /path/{id}` patterns; the router is an

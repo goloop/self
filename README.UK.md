@@ -23,8 +23,9 @@ zero-dependency утиліт, і невеликий **прикладний яр�
 
 - **Фундамент:** `ai` (з драйверами провайдерів `anthropic`, `openai`,
   `gemini`, `grok`, `deepseek`, `openrouter`, `ollama`, `mistral`, `cohere`),
-  `env`, `g`, `git`, `is`, `key`, `kind`, `log`, `middlewares`, `mux`, `norm`, `opt`, `pgc`,
-  `qp`, `resp`, `scs`, `set`, `slug`, `t13n`, `trit`, `websocket`, `yaml`.
+  `env`, `g`, `git`, `is`, `key`, `kind`, `log`, `middlewares`, `mmdb`, `mux`,
+  `netguard`, `norm`, `opt`, `pgc`, `pgerr`, `qp`, `resp`, `scs`, `seal`,
+  `set`, `slug`, `t13n`, `trit`, `websocket`, `yaml`.
 - **Прикладний ярус:** `app`, `observe`, `jwt`, `auth`, `argon2id`, `session`, `mail`, `cli`, `creem`, `paddle`, `ledger`.
 
 Разом вони закривають “нудні”, але важливі краї прикладного коду: читання
@@ -90,7 +91,9 @@ stdlib базовою мовою проєкту й додає тільки то�
 | **HTTP-край** | `mux`, `middlewares` | Роутять запити поверх `net/http.ServeMux`; додають request ID, real IP, recovery, логування, CORS. |
 | **Handlers** | `qp`, `resp`, `is` | Читають типізовані query-параметри, валідують вхід, пишуть JSON/інші відповіді. |
 | **Ідентичність** | `auth`, `argon2id`, `jwt`, `session` | Хешують паролі, видають і перевіряють токени, захищають маршрути, тримають браузерні сесії. |
-| **Дані** | `pgc` | Компілюють SQL у типобезпечний Go проти PostgreSQL. |
+| **Дані** | `pgc`, `pgerr`, `seal` | Генерують типізований Go-код із SQL, класифікують помилки PostgreSQL і шифрують конфіденційні поля перед записом. |
+| **Вихідні з’єднання** | `netguard` | Перевіряє URL та обмежує IP-адреси й порти, до яких може підключитися клієнт. |
+| **Геолокація за IP** | `mmdb` | Знаходить країну та інші географічні дані в локальному файлі MMDB. |
 | **Realtime / AI** | `websocket`, `ai` | Говорять RFC 6455; звертаються до LLM-провайдерів за одним інтерфейсом. |
 | **Спостережуваність** | `observe`, `log` | Виставляють `/healthz` і `/readyz`; продукують operational-логи. |
 | **Скафолдинг** | `cli` | Командний інструмент, що генерує й перевіряє goloop-first проєкти. |
@@ -176,8 +179,8 @@ func run() error {
 
 ## Зміст
 
-Перейдіть до потрібного пакета; кожен блок завершується посиланнями на
-репозиторій і довідник. Як вони поєднуються - див.
+Перейдіть до потрібного пакета, щоб переглянути його API та приклади.
+Як поєднати модулі в застосунку, див.
 [Побудова сервісу](#побудова-сервісу).
 
 **Фундамент**
@@ -191,13 +194,17 @@ func run() error {
 - [**kind** - кешована рефлексія для авторів парсерів і декодерів](#kind)
 - [**log** - рівневе логування у кілька напрямків](#log)
 - [**middlewares** - net/http middleware: request ID, real IP, recovery, логування тощо](#middlewares)
+- [**mmdb** - пошук країни та інших географічних даних за IP-адресою](#mmdb)
 - [**mux** - ергономічний роутинг поверх net/http.ServeMux](#mux)
+- [**netguard** - захист вихідних HTTP- і TCP-з’єднань від SSRF](#netguard)
 - [**norm** - нормалізація введених даних до канонічної форми з валідацією](#norm)
 - [**opt** - парсинг CLI-аргументів у структури](#opt)
 - [**pgc** - SQL-запити, скомпільовані в типобезпечний Go для PostgreSQL](#pgc)
+- [**pgerr** - коди помилок PostgreSQL та назви обмежень](#pgerr)
 - [**qp** - типізоване читання URL query-параметрів](#qp)
 - [**resp** - HTTP response helpers поверх net/http](#resp)
 - [**scs** - перетворення і визначення стилів рядків](#scs)
+- [**seal** - автентифіковане шифрування полів бази даних із ротацією ключів](#seal)
 - [**set** - generic-множини для comparable типів](#set)
 - [**slug** - URL-friendly slug-и з Unicode-тексту](#slug)
 - [**t13n** - Unicode-to-ASCII транслітерація](#t13n)
@@ -528,6 +535,24 @@ func main() {
 
 **Детальніше:** [github.com/goloop/middlewares](https://github.com/goloop/middlewares) · [довідник](https://pkg.go.dev/github.com/goloop/middlewares)
 
+## mmdb
+
+`github.com/goloop/mmdb` читає бази IP-геолокації у форматі MMDB. Відкрийте
+файл один раз через `mmdb.Open`, використовуйте цей читач для всіх запитів
+і закрийте його під час зупинки сервісу.
+На підтримуваних платформах він відображає файл у пам’ять лише для читання.
+`Country` повертає дволітерний код країни або порожній рядок, якщо країна
+невідома. За шляхом до поля можна прочитати, наприклад, назву міста обраною мовою.
+
+```go
+func cityName(db *mmdb.Reader, ip netip.Addr, lang string) (string, bool, error) {
+	return db.LookupString(ip, "city", "names", lang)
+}
+```
+
+[Як визначити країну відвідувача за зворотним проксі](goloop-handbook/chapters/13-reverse-proxy.uk.md#визначення-країни)
+· [Довідник API](https://github.com/goloop/mmdb/blob/v1.0.0/DOC.UK.md)
+
 ## mux
 
 `mux` - невеликий шар роутингу поверх стандартного `net/http.ServeMux`. Починаючи
@@ -567,6 +592,28 @@ func main() {
 ```
 
 **Детальніше:** [github.com/goloop/mux](https://github.com/goloop/mux) · [довідник](https://pkg.go.dev/github.com/goloop/mux)
+
+## netguard
+
+`github.com/goloop/netguard` перевіряє URL користувача перед запитом і
+фактичну IP-адресу призначення перед кожним з’єднанням. За замовчуванням
+HTTP-клієнт дозволяє публічні адреси на портах 80 і 443 та повертає першу
+відповідь із перенаправленням. Клієнт у прикладі дозволяє до двох переходів
+і вимагає HTTPS на кожному. Створіть його один раз для всіх запитів.
+
+```go
+func feedClient() (*http.Client, error) {
+	guard, err := netguard.New(netguard.Options{HTTPSOnly: true, MaxRedirects: 2})
+	if err != nil {
+		return nil, err
+	}
+	return guard.Client(), nil
+}
+```
+
+Для інших TCP-протоколів задайте потрібні порти й використовуйте
+`guard.Dialer()`. [Запити до URL з HTTP-обробника](goloop-handbook/chapters/02-http-json-api.uk.md#запит-до-url-користувача)
+· [Довідник API](https://github.com/goloop/netguard/blob/v1.0.0/DOC.UK.md)
 
 ## norm
 
@@ -681,6 +728,24 @@ v1.
 
 **Детальніше:** [github.com/goloop/pgc](https://github.com/goloop/pgc) · [довідник](https://pkg.go.dev/github.com/goloop/pgc)
 
+## pgerr
+
+`github.com/goloop/pgerr` читає SQLSTATE з помилки PostgreSQL під час роботи
+сервісу, зокрема й після обгортання помилки. Два різні обмеження унікальності
+можуть дати той самий код `23505`. Назва обмеження дає змогу окремо обробити
+повторну адресу електронної пошти. Пакет читає код через метод помилки драйвера
+`SQLState() string`, а назву обмеження бере з експортованого рядкового поля
+`ConstraintName`.
+
+```go
+func emailAlreadyUsed(err error) bool {
+	return pgerr.IsUniqueViolation(err) && pgerr.Constraint(err) == "users_email_key"
+}
+```
+
+[Обробка помилок запитів PostgreSQL](goloop-handbook/chapters/04-postgresql.uk.md#помилки-обмежень-та-зашифровані-поля)
+· [Довідник API](https://github.com/goloop/pgerr/blob/v1.0.0/DOC.UK.md)
+
 ## qp
 
 `qp` читає URL query parameters у типізовані Go-значення. Він замінює
@@ -776,6 +841,25 @@ func main() {
 ```
 
 **Детальніше:** [github.com/goloop/scs](https://github.com/goloop/scs) · [довідник](https://pkg.go.dev/github.com/goloop/scs/v2)
+
+## seal
+
+`github.com/goloop/seal` шифрує поля бази даних за допомогою AES-256-GCM.
+Створіть набір ключів через `seal.Parse` і зберігайте ключі окремо від бази.
+Перший ключ шифрує нові значення. Для ротації додайте новий ключ у кінець
+набору й розгорніть цей набір в усіх процесах. Потім перемістіть ключ на початок.
+Зберігайте старий ключ, доки всі зашифровані ним значення не буде перешифровано.
+
+```go
+func encryptNote(ring *seal.Ring, userID string, note []byte) (string, error) {
+	return ring.Seal([]byte("users.note\x00"+userID), note)
+}
+```
+
+Для виклику `ring.Open` відтворіть контекст із тієї самої назви поля й того
+самого ID користувача. Цей контекст прив’язує шифротекст до поля користувача.
+[Зберігання конфіденційних полів у PostgreSQL](goloop-handbook/chapters/04-postgresql.uk.md#помилки-обмежень-та-зашифровані-поля)
+· [Довідник API](https://github.com/goloop/seal/blob/v1.0.0/DOC.UK.md)
 
 ## set
 
@@ -1292,6 +1376,11 @@ output, `set` і `g` у business logic, `key` для публічних reversib
 коли парсеру чи декодеру треба інтроспектувати типи, `scs`, `slug` і `t13n` для
 роботи з рядками, а `trit` тоді, коли unknown state є повноцінним значенням.
 
+Використовуйте `pgerr`, коли відповідь залежить від того, яке обмеження бази
+порушено, а `seal` — коли поле потрібно зберегти зашифрованим і згодом прочитати.
+Для запитів за URL, який вказав користувач, є `netguard`. Для визначення країни
+за IP-адресою клієнта є `mmdb`.
+
 Для форми цілого сервісу візьми прикладний ярус: `app`, щоб володіти життєвим
 циклом start/stop і graceful shutdown, `observe` для health- і
 readiness-ендпоінтів, `auth`, `jwt` і `session` для токенів, захисту маршрутів і
@@ -1304,7 +1393,8 @@ goloop-first проєкт, тож ти стартуєш із робочого с
 
 ## Версії модулів
 
-Опубліковані версії модулів станом на 26 листопада 2026 року.
+Перші версії `pgerr`, `seal`, `netguard` і `mmdb` опубліковано 9 грудня 2026 року.
+Інші версії в таблиці зафіксовано 26 листопада 2026 року.
 
 | Модуль | Версія | Зміни |
 |---|---|---|
@@ -1331,8 +1421,10 @@ goloop-first проєкт, тож ти стартуєш із робочого с
 | [mail](https://github.com/goloop/mail) | v1.0.0 | Base64-вкладення кодується одразу в остаточний буфер. Скасування контексту перериває очікування SMTP greeting та авторизації. |
 | [middlewares](https://github.com/goloop/middlewares) | [v1.1.0](https://github.com/goloop/middlewares/tree/v1.1.0) | Розрізняє кешовані CORS-відповіді та за потреби обмежує сховище лімітера.
 | [mistral](https://github.com/goloop/mistral) | [v1.1.6](https://github.com/goloop/mistral/tree/v1.1.6) | Відхиляє неповні набори векторів і перевіряє аргументи інструментів.
+| [mmdb](https://github.com/goloop/mmdb) | [v1.0.0](https://github.com/goloop/mmdb/tree/v1.0.0) | Знаходить код країни та інші геодані за IP-адресою у файлах MMDB. |
 | [mobilesam](https://github.com/goloop/mobilesam) | [v0.0.2](https://github.com/goloop/mobilesam/tree/v0.0.2) | Адаптер ONNX Runtime і HTTP-сервіс сегментації зображень за підказками. |
 | [mux](https://github.com/goloop/mux) | v1.4.1 | Перевірено маршрутизацію, fallback, mount та обгортки ResponseWriter. Підтверджених дефектів не виявлено. |
+| [netguard](https://github.com/goloop/netguard) | [v1.0.0](https://github.com/goloop/netguard/tree/v1.0.0) | Перевіряє URL вихідних запитів, адреси перенаправлень та IP-адреси призначення. |
 | [norm](https://github.com/goloop/norm) | [v1.0.3](https://github.com/goloop/norm/tree/v1.0.3) | IP, IPv4 та IPv6 розбирають і канонізують адресу за один виклик netip. |
 | [observe](https://github.com/goloop/observe) | [v1.0.1](https://github.com/goloop/observe/tree/v1.0.1) | Одночасні перевірки готовності очікують один виклик для кожної залежності. |
 | [ollama](https://github.com/goloop/ollama) | [v1.1.5](https://github.com/goloop/ollama/tree/v1.1.5) | Після надходження заголовків потік залишається відкритим. Обрив повертає помилку. |
@@ -1341,9 +1433,11 @@ goloop-first проєкт, тож ти стартуєш із робочого с
 | [opt](https://github.com/goloop/opt) | v2.4.1 | Після terminator другий -- залишається позиційним аргументом. Заперечення no- дозволено лише для bool. Розділення long option не створює зріз. |
 | [paddle](https://github.com/goloop/paddle) | v1.0.0 | Перевірено підписи webhook, обмеження відповіді, retry, ідемпотентність та курсори. Поточний API стабілізовано без зміни алгоритмів. |
 | [pgc](https://github.com/goloop/pgc) | [v1.0.4](https://github.com/goloop/pgc/tree/v1.0.4) | Перевіряє генерацію за lock-файлом і проходить інтеграційні тести PostgreSQL.
+| [pgerr](https://github.com/goloop/pgerr) | [v1.0.0](https://github.com/goloop/pgerr/tree/v1.0.0) | Читає коди SQLSTATE та назви обмежень із помилок PostgreSQL. |
 | [qp](https://github.com/goloop/qp) | v2.2.1 | Each(Clamp(...)) застосовується до елементів списку. Видалено повторне клонування fallback при помилці. |
 | [resp](https://github.com/goloop/resp) | v2.3.2 | Правило одиничного заголовка працює незалежно від регістру імені. Перевірено кодування, cookie та заголовки завантажень. |
 | [scs](https://github.com/goloop/scs) | v2.1.2 | Нормалізація слів використовує strings.ToLower без проміжного масиву рун. Перевірено межі абревіатур, Unicode та стилі. |
+| [seal](https://github.com/goloop/seal) | [v1.0.0](https://github.com/goloop/seal/tree/v1.0.0) | Шифрує поля бази даних за допомогою AES-256-GCM і підтримує ротацію ключів. |
 | [segment](https://github.com/goloop/segment) | [v0.0.1](https://github.com/goloop/segment/tree/v0.0.1) | Типи Go, маски й точні контури для сегментації зображень. |
 | [self](https://github.com/goloop/self) | v1.0.1 | Посилається на опубліковані версії та оновлює робочі рецепти.
 | [session](https://github.com/goloop/session) | v1.0.0 | Перевірено підпис, ротацію ключів, абсолютний TTL та cookie. Верифікація використовує вихідний підрядок і обмежене розбиття. |
@@ -1355,7 +1449,7 @@ goloop-first проєкт, тож ти стартуєш із робочого с
 | [websocket](https://github.com/goloop/websocket) | v1.0.1 | Upgrader застосовує безпечну верхню межу read limit. Валідація UTF-8 на межі фрагментів використовує фіксований буфер замість копіювання наступного фрагмента. |
 | [yaml](https://github.com/goloop/yaml) | v1.0.1 | Рекурсивні embedded-типи і циклічні pointer/interface більше не зациклюють обхід. Виправлено nil-результат WithParser, pointer-значення WithEncoder та тихе переповнення float32. |
 
-Рецепти handbook зберігають опубліковані мінімальні залежності. Перевірка у workspace використовує наведені локальні версії; для отримання виправлень у власному проєкті оновіть залежності після публікації тегів.
+У `go.mod` кожного виконуваного рецепта вказано мінімальні версії його залежностей.
 
 ## creem
 

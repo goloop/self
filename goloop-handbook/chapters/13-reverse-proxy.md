@@ -133,6 +133,15 @@ E. a handler's logs correlate with the request:
    handler log: msg="upstream slow" remote_ip=203.0.113.7 request_id set=true
 ```
 
+## Country lookup
+
+With `RealIP` configured for your proxy, pass the address from
+`middlewares.RealIPFrom(r.Context())` to `netip.ParseAddr`. If parsing
+succeeds, look up the visitor's country with `db.Country(ip)`. Open the MMDB
+file once at startup and share the reader across handlers. An empty code with
+a nil error means the database has no country for that address.
+[Reading geolocation fields](../../README.md#mmdb)
+
 ## What you learned
 
 - Behind a proxy, `r.RemoteAddr` is the proxy for every visitor; anything keyed

@@ -37,6 +37,7 @@ running it, so you see exactly what the code does.
   · recipe [`001-configuration`](recipes/001-configuration/)
 - [02. A JSON HTTP API without a framework](chapters/02-http-json-api.md) -
   `mux`, `resp`, `middlewares` · recipe [`002-http-json-api`](recipes/002-http-json-api/)
+  · [Fetch a feed with `netguard`](chapters/02-http-json-api.md#fetching-a-user-supplied-url)
 - [03. Validate and clean user input](chapters/03-validate-and-clean.md) -
   `is`, `norm` · recipe [`003-validate-and-clean`](recipes/003-validate-and-clean/)
 
@@ -44,6 +45,7 @@ running it, so you see exactly what the code does.
 
 - [04. Typed PostgreSQL with migrations](chapters/04-postgresql.md) - `pgc`
   · recipe [`004-postgresql`](recipes/004-postgresql/)
+  · [Use `pgerr` and `seal` with a query](chapters/04-postgresql.md#constraint-errors-and-encrypted-fields)
 - [05. Ask a language model, swap the provider](chapters/05-ai.md) - `ai`, `anthropic`, `openai`
   · recipe [`005-ai`](recipes/005-ai/)
 - [06. Sessions, tokens and passwords](chapters/06-auth.md) - `auth`, `jwt`,
@@ -63,7 +65,7 @@ running it, so you see exactly what the code does.
 ### Part IV - Field patterns
 
 Patterns drawn from services running the whole GoLoop stack in production. These
-build on the modules of Parts I-III rather than introducing new ones.
+build on the recipes in Parts I-III.
 
 - [11. A sign-in endpoint that survives production](chapters/11-hardened-signin.md) -
   `env`, `jwt`, `argon2id`, `auth`, `middlewares`, `mux`, `resp`
@@ -72,6 +74,7 @@ build on the modules of Parts I-III rather than introducing new ones.
   `auth/authtest` · recipe [`012-refresh-lifecycle`](recipes/012-refresh-lifecycle/)
 - [13. Behind a reverse proxy](chapters/13-reverse-proxy.md) - `middlewares`
   (RealIP, RateLimit, context logger) · recipe [`013-reverse-proxy`](recipes/013-reverse-proxy/)
+  · [Look up a country with `mmdb`](chapters/13-reverse-proxy.md#country-lookup)
 - [14. AI, production shape](chapters/14-ai-production.md) - `ai`, `anthropic`,
   `openai` · recipe [`014-ai-production`](recipes/014-ai-production/)
 - [15. Errors a frontend can switch on](chapters/15-error-slugs.md) - `resp`,
