@@ -1,0 +1,12 @@
+github.com/goloop/mail v1.1.0 h1:AYadN/eVsFCx/yxUxXMKvxwiaWIXnXDk3NMSDigwSXU=
+github.com/goloop/mail v1.1.0/go.mod h1:qP8m5jq8ZSJuVOd+FMUx6FEQwGKetD6qNeGDe3MGfYU=
+github.com/goloop/mailauth v1.0.0 h1:EPfexy9sdiyq7MgIRaIZcCMRBKHtZ6vAppPhhIAxnL0=
+github.com/goloop/mailauth v1.0.0/go.mod h1:n92GKcbkHV26mhujwer0luwtmgCE/OT0ziUw3j4g7zU=
+github.com/goloop/message v1.0.0 h1:7x5U1ETBklpyCpx8Wn8EyiA3FQ2O21EYzdp8OP/LwAs=
+github.com/goloop/message v1.0.0/go.mod h1:0nAlWnOiOSDM4HWTbAOqf/ett1VRUj/eE7Lkgfi+1gw=
+github.com/goloop/smtp v1.0.0 h1:/esIjk3WxhROogo7+w3k3szQrystnVvmfHkmRkQnNmM=
+github.com/goloop/smtp v1.0.0/go.mod h1:TGvE9yQ5HBsJrJBf45q5zRnPE9C1kQ6CyK/UWWltgX0=
+golang.org/x/net v0.64.0 h1:53ifrhEzp+ONK30skBCpjs0ucZyn/eIpWUhqQQjrFNM=
+golang.org/x/net v0.64.0/go.mod h1:gOcQcV4PHo2QhD63hJ2d6hB5KrznRWNqYXmFsfIVSWc=
+golang.org/x/text v0.44.0 h1:YItdp/mQNGnsmrgpcdA5yQ3bnRxCfo/Tj/iByGW9GGo=
+golang.org/x/text v0.44.0/go.mod h1:S4FR1waQ9LbjQTls97SyRjDaUUVkaM+cXwwuG/G+MwY=

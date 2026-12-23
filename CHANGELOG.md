@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+Add `imap`, `jmap`, `mailauth`, `maildns`, `message`, `proxyproto`, and `smtp` to both module catalogs, and update `mail`, `netguard`, and `pgc` to 1.1.0. Add a handbook recipe that receives mail and checks its sender.
+
 Add `pgerr`, `seal`, `netguard`, and `mmdb` to both module catalogs. Cover PostgreSQL constraint errors, field encryption, outbound HTTP requests, and IP geolocation in the handbook.
 
 ## [1.0.1] - 2026-11-26

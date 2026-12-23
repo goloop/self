@@ -23,9 +23,10 @@ The current group is:
 
 - **Foundation:** `ai` (with the provider drivers `anthropic`, `openai`,
   `gemini`, `grok`, `deepseek`, `openrouter`, `ollama`, `mistral`, `cohere`),
-  `env`, `g`, `git`, `is`, `key`, `kind`, `log`, `middlewares`, `mmdb`, `mux`,
-  `netguard`, `norm`, `opt`, `pgc`, `pgerr`, `qp`, `resp`, `scs`, `seal`,
-  `set`, `slug`, `t13n`, `trit`, `websocket`, `yaml`.
+  `env`, `g`, `git`, `imap`, `is`, `jmap`, `key`, `kind`, `log`, `mailauth`,
+  `maildns`, `message`, `middlewares`, `mmdb`, `mux`, `netguard`, `norm`, `opt`,
+  `pgc`, `pgerr`, `proxyproto`, `qp`, `resp`, `scs`, `seal`, `set`, `slug`,
+  `smtp`, `t13n`, `trit`, `websocket`, `yaml`.
 - **Application:** `app`, `observe`, `jwt`, `auth`, `argon2id`, `session`, `mail`, `cli`, `creem`, `paddle`, `ledger`.
 
 Together they cover the boring but important edges of application code: reading
@@ -93,6 +94,8 @@ leaves open:
 | **Identity** | `auth`, `argon2id`, `jwt`, `session` | Hash passwords, issue and verify tokens, protect routes, keep browser sessions. |
 | **Data** | `pgc`, `pgerr`, `seal` | Compile SQL into typed Go, classify PostgreSQL errors, and encrypt sensitive fields before storage. |
 | **Outbound connections** | `netguard` | Check URLs and restrict the destination IPs and ports a client can dial. |
+| **Mail servers** | `smtp`, `mailauth`, `message`, `maildns`, `imap`, `jmap` | Receive and deliver mail, check senders, parse messages, plan DNS records and serve mail clients. |
+| **TCP load balancers** | `proxyproto` | Restore client addresses from PROXY protocol v2 headers. |
 | **IP geolocation** | `mmdb` | Look up countries and other location data in a local MMDB file. |
 | **Realtime / AI** | `websocket`, `ai` | Speak RFC 6455; call LLM providers behind one interface. |
 | **Observability** | `observe`, `log` | Expose `/healthz` and `/readyz`; produce operational logs. |
@@ -188,10 +191,15 @@ See [Building a service](#building-a-service) for how they fit together.
 - [**env** - .env files, process environment and struct mapping](#env)
 - [**g** - generic helpers for slices, numbers, conditions and conversions](#g)
 - [**git** - repository history, bare storage and authorized Git smart HTTP](#git)
+- [**imap** - IMAP client and server over TLS](#imap)
 - [**is** - format and value validation](#is)
+- [**jmap** - JMAP request dispatching for mail clients](#jmap)
 - [**key** - reversible short keys for uint64 IDs](#key)
 - [**kind** - cached reflection for parser and decoder authors](#kind)
 - [**log** - multi-output leveled logging](#log)
+- [**mailauth** - SPF, DKIM, DMARC and ARC checks and signing](#mailauth)
+- [**maildns** - DNS records and routing for a mail domain](#maildns)
+- [**message** - email messages and MIME parts within limits](#message)
 - [**middlewares** - net/http middleware: request ID, real IP, recovery, logging and more](#middlewares)
 - [**mmdb** - country and geolocation lookups by IP address](#mmdb)
 - [**mux** - ergonomic routing over net/http.ServeMux](#mux)
@@ -200,12 +208,14 @@ See [Building a service](#building-a-service) for how they fit together.
 - [**opt** - command-line argument parsing into structs](#opt)
 - [**pgc** - SQL queries compiled into type-safe Go for PostgreSQL](#pgc)
 - [**pgerr** - PostgreSQL error codes and constraint names](#pgerr)
+- [**proxyproto** - client addresses behind a TCP load balancer](#proxyproto)
 - [**qp** - typed URL query parameter parsing](#qp)
 - [**resp** - HTTP response helpers on top of net/http](#resp)
 - [**scs** - string case conversion and detection](#scs)
 - [**seal** - authenticated encryption for database fields with key rotation](#seal)
 - [**set** - generic comparable sets](#set)
 - [**slug** - URL-friendly slugs from Unicode text](#slug)
+- [**smtp** - SMTP server and delivery client](#smtp)
 - [**t13n** - Unicode-to-ASCII transliteration](#t13n)
 - [**trit** - three-valued logic: False, Unknown, True](#trit)
 - [**websocket** - RFC 6455 WebSocket client and server](#websocket)
@@ -366,6 +376,38 @@ for _, entry := range entries { fmt.Println(entry.Path) }
 
 [github.com/goloop/git](https://github.com/goloop/git)
 
+## imap
+
+`github.com/goloop/imap` is an IMAP client and server. Connections are always
+encrypted: implicit TLS by default, or mandatory STARTTLS in the client. The
+server speaks IMAP4rev1 and opt-in IMAP4rev2 over a `Store` you implement, and
+adds IDLE, SORT, THREAD and quick resynchronization for offline clients. The
+client reads message content as a stream. It uses `golang.org/x/text` for
+character sets.
+
+```go
+func eachMessage(ctx context.Context, user, password string, visit func(imap.Entry, io.Reader) error) error {
+	c, err := imap.Dial(ctx, "imap.example.com:993", imap.ClientOptions{})
+	if err != nil {
+		return err
+	}
+	defer c.Close()
+	if err := c.Login(ctx, user, password); err != nil {
+		return err
+	}
+	if _, err := c.Select(ctx, "INBOX", true); err != nil {
+		return err
+	}
+	ids, err := c.UIDs(ctx, 1)
+	if err != nil {
+		return err
+	}
+	return c.Fetch(ctx, ids, visit)
+}
+```
+
+[API reference](https://github.com/goloop/imap/blob/v1.0.0/DOC.md)
+
 ## is
 
 `is` is a validation package. Each function answers one question about a value:
@@ -394,6 +436,31 @@ func main() {
 ```
 
 **Learn more:** [github.com/goloop/is](https://github.com/goloop/is) · [reference](https://pkg.go.dev/github.com/goloop/is/v2)
+
+## jmap
+
+`github.com/goloop/jmap` handles the request side of JMAP, the JSON protocol for
+mail clients. It limits the batch, resolves references between calls and keeps
+the responses in order, while your `Handle` function implements the methods.
+Authentication and storage stay in your application.
+
+```go
+func api(d jmap.Dispatcher) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		answer, problem := d.Process(r.Context(), r.Body, "session-1")
+		if problem != nil {
+			w.Header().Set("Content-Type", "application/problem+json")
+			w.WriteHeader(problem.Status)
+			_ = json.NewEncoder(w).Encode(problem)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(answer)
+	}
+}
+```
+
+[API reference](https://github.com/goloop/jmap/blob/v1.0.0/DOC.md)
 
 ## key
 
@@ -490,6 +557,72 @@ func main() {
 ```
 
 **Learn more:** [github.com/goloop/log](https://github.com/goloop/log) · [reference](https://pkg.go.dev/github.com/goloop/log/v2)
+
+## mailauth
+
+`github.com/goloop/mailauth` tells you whether a message really comes from the
+domain in its From header. It checks SPF, DKIM, DMARC and ARC, signs outgoing
+mail, and reads and writes DMARC and TLS reports. `Signer.Sign` returns only the
+`DKIM-Signature` field: put it in front of the message. The result describes
+authentication, and your code decides what to accept.
+
+```go
+func check(ctx context.Context, ip netip.Addr, sender, hello, author string, raw []byte) mailauth.DMARCResult {
+	dns := net.DefaultResolver
+	spf := mailauth.SPF(ctx, dns, ip, sender, hello)
+	dkim := mailauth.Verify(ctx, dns, raw, time.Time{})
+	return mailauth.DMARC(ctx, dns, author, false, spf.Result, dkim)
+}
+```
+
+[Receiving mail and checking its sender](goloop-handbook/chapters/17-mail-gateway.md)
+· [API reference](https://github.com/goloop/mailauth/blob/v1.0.0/DOC.md)
+
+## maildns
+
+`github.com/goloop/maildns` covers the DNS side of a mail domain. It plans the
+MX, SPF, DKIM and DMARC records a customer has to publish and compares them with
+what the resolver returns. It also finds the servers that accept mail for a
+domain and checks MTA-STS, DANE and DNSBL. It never changes DNS.
+
+```go
+func exchanges(ctx context.Context, domain string) ([]string, error) {
+	hosts, err := maildns.Routes(ctx, net.DefaultResolver, domain)
+	if err != nil {
+		return nil, fmt.Errorf("route mail for %s: %w", domain, err)
+	}
+	return hosts, nil
+}
+```
+
+[API reference](https://github.com/goloop/maildns/blob/v1.0.0/DOC.md)
+
+## message
+
+`github.com/goloop/message` reads an email message and walks its MIME parts within
+fixed limits on size, depth and count. It keeps the original bytes, so signatures
+can still be verified after parsing. Decoded HTML and file names are untrusted
+input. The package also reads mbox archives.
+
+```go
+func attachments(r io.Reader) ([]string, error) {
+	m, err := message.Read(r, message.Options{})
+	if err != nil {
+		return nil, err
+	}
+	var names []string
+	err = m.Walk(func(p message.Part) error {
+		if p.Filename != "" {
+			names = append(names, p.Filename)
+		}
+		return nil
+	})
+	return names, err
+}
+```
+
+[Receiving mail and checking its sender](goloop-handbook/chapters/17-mail-gateway.md)
+· [API reference](https://github.com/goloop/message/blob/v1.0.0/DOC.md)
 
 ## middlewares
 
@@ -607,9 +740,10 @@ func feedClient() (*http.Client, error) {
 }
 ```
 
-For other TCP protocols, use `guard.Dialer()` with the required destination
+Call `guard.WithResolver` to resolve names through your own DNS server. For other
+TCP protocols, use `guard.Dialer()` with the required destination
 ports. [Fetching URLs from an HTTP handler](goloop-handbook/chapters/02-http-json-api.md#fetching-a-user-supplied-url)
-· [API reference](https://github.com/goloop/netguard/blob/v1.0.0/DOC.md)
+· [API reference](https://github.com/goloop/netguard/blob/v1.1.0/DOC.md)
 
 ## norm
 
@@ -721,6 +855,24 @@ in CI when the migration history or the generated code drifted. pgc is stable
 from v1: its commands, configuration, lock file, history table and generated
 code do not change incompatibly within v1.
 
+A service can also carry its migrations in the binary and apply them at startup
+with the `github.com/goloop/pgc/migrate` package. It shares the checks, the lock
+and the history table with the command:
+
+```go
+//go:embed migrations/*.sql
+var files embed.FS
+
+func applyMigrations(ctx context.Context, dsn string) error {
+	dir, err := fs.Sub(files, "migrations")
+	if err != nil {
+		return err
+	}
+	_, err = migrate.Apply(ctx, dsn, dir, migrate.Options{})
+	return err
+}
+```
+
 **Learn more:** [github.com/goloop/pgc](https://github.com/goloop/pgc) · [reference](https://pkg.go.dev/github.com/goloop/pgc)
 
 ## pgerr
@@ -739,6 +891,23 @@ func emailAlreadyUsed(err error) bool {
 
 [Handling errors from PostgreSQL queries](goloop-handbook/chapters/04-postgresql.md#constraint-errors-and-encrypted-fields)
 · [API reference](https://github.com/goloop/pgerr/blob/v1.0.0/DOC.md)
+
+## proxyproto
+
+`github.com/goloop/proxyproto` recovers the client address when a TCP load
+balancer sits in front of the service. It wraps a `net.Listener` and requires a
+PROXY protocol v2 header on every connection. Only the listed upstream addresses
+may connect, because the header itself is not authenticated.
+
+```go
+func behindBalancer(base net.Listener, balancer netip.Prefix) (net.Listener, error) {
+	return proxyproto.NewListener(base, proxyproto.Config{
+		Trusted: []netip.Prefix{balancer},
+	})
+}
+```
+
+[API reference](https://github.com/goloop/proxyproto/blob/v1.0.0/DOC.md)
 
 ## qp
 
@@ -916,6 +1085,36 @@ func main() {
 ```
 
 **Learn more:** [github.com/goloop/slug](https://github.com/goloop/slug) · [reference](https://pkg.go.dev/github.com/goloop/slug/v2)
+
+## smtp
+
+`github.com/goloop/smtp` receives and delivers mail over SMTP. The server handles
+the protocol, TLS and limits. Your callbacks decide which recipients exist and
+where a message is stored, and returning nil from `Data` confirms that it is
+saved. `Client.Deliver` sends one message to one recipient and reports when the
+outcome is unknown. To compose and send application email, start with
+[`mail`](#mail).
+
+```go
+func inbound(tlsConfig *tls.Config, local func(string) bool, store func(context.Context, smtp.Envelope, io.Reader) error) smtp.Server {
+	return smtp.Server{
+		Hostname:  "mx.example.com",
+		TLSConfig: tlsConfig,
+		Handler: smtp.Handler{
+			Recipient: func(_ context.Context, _ smtp.Envelope, to string) error {
+				if !local(to) {
+					return smtp.Reject(550, "5.1.1", "No such mailbox")
+				}
+				return nil
+			},
+			Data: store,
+		},
+	}
+}
+```
+
+[Receiving mail and checking its sender](goloop-handbook/chapters/17-mail-gateway.md)
+· [API reference](https://github.com/goloop/smtp/blob/v1.0.0/DOC.md)
 
 ## t13n
 
@@ -1333,6 +1532,10 @@ func main() {
 }
 ```
 
+`Message.Bytes` returns the complete MIME message for signing or for a delivery
+queue. [Receiving mail and checking its sender](goloop-handbook/chapters/17-mail-gateway.md)
+shows it with a DKIM signature.
+
 **Learn more:** [github.com/goloop/mail](https://github.com/goloop/mail) · [reference](https://pkg.go.dev/github.com/goloop/mail)
 
 ## cli
@@ -1373,6 +1576,11 @@ Use `pgerr` when a response depends on which database constraint failed, and
 URL a user wants your service to fetch, use `netguard`. For a country lookup
 from a client IP, use `mmdb`.
 
+To send email from an application, `mail` is enough. To run a mail service, receive
+with `smtp`, check the sender with `mailauth` and parse with `message`. Use
+`maildns` for customer domains, `imap` and `jmap` for mail clients, and
+`proxyproto` when a TCP load balancer hides the client address.
+
 For the shape of a whole service, reach for the application layer: `app` to own
 the start/stop lifecycle and graceful shutdown, `observe` for health and
 readiness endpoints, `auth`, `jwt` and `session` for tokens, route protection
@@ -1386,7 +1594,10 @@ install only the module that closes the specific problem in front of you.
 ## Module versions
 
 The first releases of `pgerr`, `seal`, `netguard`, and `mmdb` were published on
-9 December 2026. The other versions in the table were recorded on 26 November 2026.
+9 December 2026. The first releases of `imap`, `jmap`, `mailauth`, `maildns`,
+`message`, `proxyproto` and `smtp`, and version 1.1.0 of `mail`, `netguard` and
+`pgc`, followed on 23 December 2026. The other versions in the table were recorded
+on 26 November 2026.
 
 | Module | Version | Changes |
 |---|---|---|
@@ -1404,19 +1615,24 @@ The first releases of `pgerr`, `seal`, `netguard`, and `mmdb` were published on
 | [gemini](https://github.com/goloop/gemini) | [v1.2.3](https://github.com/goloop/gemini/tree/v1.2.3) | Preserve signed function calls when replaying conversation history. |
 | [git](#git) | [v0.2.2](https://github.com/goloop/git/tree/v0.2.2) | Repository operations and smart HTTP with reverse-proxy checks.
 | [grok](https://github.com/goloop/grok) | [v1.2.3](https://github.com/goloop/grok/tree/v1.2.3) | Keep long streams open and report incomplete chat responses. |
+| [imap](https://github.com/goloop/imap) | [v1.0.0](https://github.com/goloop/imap/tree/v1.0.0) | IMAP client and server with TLS, IDLE, SORT, THREAD and offline synchronization. |
 | [is](https://github.com/goloop/is) | [v2.4.1](https://github.com/goloop/is/tree/v2.4.1) | Validate URL hostnames and accept year zero in RFC 3339 timestamps. |
 | [jwt](https://github.com/goloop/jwt) | v1.1.1 | Decode null audiences correctly and avoid copying signed token input. |
+| [jmap](https://github.com/goloop/jmap) | [v1.0.0](https://github.com/goloop/jmap/tree/v1.0.0) | Dispatch JMAP batches with result references, filters, blobs and push requests. |
 | [key](https://github.com/goloop/key) | v2.1.1 | Reviewed without code changes. |
 | [kind](https://github.com/goloop/kind) | v1.0.0 | Make shape inspection safe on nil receivers and publish the stable API. |
 | [ledger](https://github.com/goloop/ledger) | [v1.0.1](https://github.com/goloop/ledger/tree/v1.0.1) | Keep retries from changing wallets and settle holds after a full bonus replacement. |
 | [log](https://github.com/goloop/log) | [v2.3.4](https://github.com/goloop/log/tree/v2.3.4) | Preserve slog record timestamps. |
-| [mail](https://github.com/goloop/mail) | v1.0.0 | Encode attachments in one buffer and interrupt SMTP setup on cancellation. |
+| [mail](https://github.com/goloop/mail) | [v1.1.0](https://github.com/goloop/mail/tree/v1.1.0) | Expose complete MIME bytes for signing. Render SMTP TLS reports and delivery failure notifications. |
+| [mailauth](https://github.com/goloop/mailauth) | [v1.0.0](https://github.com/goloop/mailauth/tree/v1.0.0) | Verify SPF, DKIM, DMARC and ARC, sign messages and handle reports. |
+| [maildns](https://github.com/goloop/maildns) | [v1.0.0](https://github.com/goloop/maildns/tree/v1.0.0) | Plan and check mail DNS records. Resolve MX, MTA-STS, DANE and DNSBL. |
+| [message](https://github.com/goloop/message) | [v1.0.0](https://github.com/goloop/message/tree/v1.0.0) | Read messages and MIME parts within limits and keep the original bytes. |
 | [middlewares](https://github.com/goloop/middlewares) | [v1.1.0](https://github.com/goloop/middlewares/tree/v1.1.0) | Vary cached CORS responses and optionally cap rate limit storage.
 | [mistral](https://github.com/goloop/mistral) | [v1.1.6](https://github.com/goloop/mistral/tree/v1.1.6) | Reject partial embeddings and validate streaming tool arguments.
 | [mmdb](https://github.com/goloop/mmdb) | [v1.0.0](https://github.com/goloop/mmdb/tree/v1.0.0) | Look up country codes and other geolocation data by IP in MMDB files. |
 | [mobilesam](https://github.com/goloop/mobilesam) | [v0.0.2](https://github.com/goloop/mobilesam/tree/v0.0.2) | ONNX Runtime adapter and HTTP service for prompt-based image segmentation. |
 | [mux](https://github.com/goloop/mux) | v1.4.1 | Reviewed without code changes. |
-| [netguard](https://github.com/goloop/netguard) | [v1.0.0](https://github.com/goloop/netguard/tree/v1.0.0) | Check outbound URLs, redirect targets, and destination IP addresses. |
+| [netguard](https://github.com/goloop/netguard) | [v1.1.0](https://github.com/goloop/netguard/tree/v1.1.0) | Resolve names in guarded clients with a custom DNS resolver. |
 | [norm](https://github.com/goloop/norm) | [v1.0.3](https://github.com/goloop/norm/tree/v1.0.3) | Normalize IP addresses with a single parse. |
 | [observe](https://github.com/goloop/observe) | [v1.0.1](https://github.com/goloop/observe/tree/v1.0.1) | Share in-flight readiness checks between overlapping probes. |
 | [ollama](https://github.com/goloop/ollama) | [v1.1.5](https://github.com/goloop/ollama/tree/v1.1.5) | Keep streams open after headers arrive and detect incomplete responses. |
@@ -1424,8 +1640,9 @@ The first releases of `pgerr`, `seal`, `netguard`, and `mmdb` were published on
 | [openrouter](https://github.com/goloop/openrouter) | [v1.1.6](https://github.com/goloop/openrouter/tree/v1.1.6) | Report provider error events even after partial output. |
 | [opt](https://github.com/goloop/opt) | v2.4.1 | Preserve literal separators and reject negated non-boolean options. |
 | [paddle](https://github.com/goloop/paddle) | v1.0.0 | Publish the existing payment and webhook API as version 1.0.0. |
-| [pgc](https://github.com/goloop/pgc) | [v1.0.4](https://github.com/goloop/pgc/tree/v1.0.4) | Verify offline generation from lock files and run PostgreSQL integration checks.
+| [pgc](https://github.com/goloop/pgc) | [v1.1.0](https://github.com/goloop/pgc/tree/v1.1.0) | Apply migrations from an embedded file system and connect through Unix sockets. |
 | [pgerr](https://github.com/goloop/pgerr) | [v1.0.0](https://github.com/goloop/pgerr/tree/v1.0.0) | Read SQLSTATE codes and constraint names from PostgreSQL errors. |
+| [proxyproto](https://github.com/goloop/proxyproto) | [v1.0.0](https://github.com/goloop/proxyproto/tree/v1.0.0) | Read PROXY protocol v2 headers from trusted load balancers. |
 | [qp](https://github.com/goloop/qp) | v2.2.1 | Apply slice clamps and avoid copying fallback values twice. |
 | [resp](https://github.com/goloop/resp) | v2.3.2 | Recognize single-value headers regardless of letter case. |
 | [scs](https://github.com/goloop/scs) | v2.1.2 | Normalize words without an intermediate rune buffer. |
@@ -1436,6 +1653,7 @@ The first releases of `pgerr`, `seal`, `netguard`, and `mmdb` were published on
 | [set](https://github.com/goloop/set) | v2.1.2 | Handle nil sets consistently and intersect from the smallest input. |
 | [site](https://github.com/goloop/site) | v0.0.1 | No implementation to release. |
 | [slug](https://github.com/goloop/slug) | v2.4.1 | Limit slug buffer allocation to the requested output length. |
+| [smtp](https://github.com/goloop/smtp) | [v1.0.0](https://github.com/goloop/smtp/tree/v1.0.0) | Receive and deliver mail with TLS, SMTPUTF8 and DANE. |
 | [t13n](https://github.com/goloop/t13n) | v2.2.2 | Walk UTF-8 directly and handle large rule offsets safely. |
 | [trit](https://github.com/goloop/trit) | v2.2.1 | Reviewed without code changes. |
 | [websocket](https://github.com/goloop/websocket) | v1.0.1 | Clamp upgrade read limits and validate split UTF-8 without copying frames. |

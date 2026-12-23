@@ -18,5 +18,6 @@ recipes/013-reverse-proxy/013-reverse-proxy
 recipes/014-ai-production/014-ai-production
 recipes/015-error-slugs/015-error-slugs
 recipes/016-yaml-catalog/016-yaml-catalog
+recipes/017-mail-gateway/017-mail-gateway
 recipes/**/*.log
 recipes/**/.env

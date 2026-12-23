@@ -83,6 +83,11 @@
 - [16. Каталог, який ведуть руками](chapters/16-yaml-catalog.uk.md) - `yaml`
   · рецепт [`016-yaml-catalog`](recipes/016-yaml-catalog/)
 
+### Частина V - Пошта
+
+- [17. Приймання пошти з перевіркою відправника](chapters/17-mail-gateway.uk.md) -
+  `smtp`, `mailauth`, `message`, `mail` · рецепт [`017-mail-gateway`](recipes/017-mail-gateway/)
+
 ## Почніть звідси
 
 Уперше з GoLoop? Почніть із [передмови](chapters/00-preface.uk.md), далі читайте

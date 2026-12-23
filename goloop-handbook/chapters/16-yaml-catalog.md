@@ -181,4 +181,4 @@ on, and read a file the way its author meant it.
 
 ---
 
-[« Errors a frontend can switch on](15-error-slugs.md) · [Contents](../main.md)
+[« Errors a frontend can switch on](15-error-slugs.md) · [Contents](../main.md) · [Receive mail and check its sender »](17-mail-gateway.md)

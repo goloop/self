@@ -184,4 +184,4 @@ return yaml.Marshal(out)
 
 ---
 
-[« Помилки, на які фронтенд робить switch](15-error-slugs.uk.md) · [Зміст](../main.uk.md)
+[« Помилки, на які фронтенд робить switch](15-error-slugs.uk.md) · [Зміст](../main.uk.md) · [Приймання пошти з перевіркою відправника »](17-mail-gateway.uk.md)

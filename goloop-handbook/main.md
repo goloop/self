@@ -82,6 +82,11 @@ build on the recipes in Parts I-III.
 - [16. A catalog people edit by hand](chapters/16-yaml-catalog.md) - `yaml`
   · recipe [`016-yaml-catalog`](recipes/016-yaml-catalog/)
 
+### Part V - Mail
+
+- [17. Receive mail and check its sender](chapters/17-mail-gateway.md) - `smtp`,
+  `mailauth`, `message`, `mail` · recipe [`017-mail-gateway`](recipes/017-mail-gateway/)
+
 ## Start here
 
 New to GoLoop? Begin with the [preface](chapters/00-preface.md), then read Part I

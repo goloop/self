@@ -23,9 +23,10 @@ zero-dependency утиліт, і невеликий **прикладний яр�
 
 - **Фундамент:** `ai` (з драйверами провайдерів `anthropic`, `openai`,
   `gemini`, `grok`, `deepseek`, `openrouter`, `ollama`, `mistral`, `cohere`),
-  `env`, `g`, `git`, `is`, `key`, `kind`, `log`, `middlewares`, `mmdb`, `mux`,
-  `netguard`, `norm`, `opt`, `pgc`, `pgerr`, `qp`, `resp`, `scs`, `seal`,
-  `set`, `slug`, `t13n`, `trit`, `websocket`, `yaml`.
+  `env`, `g`, `git`, `imap`, `is`, `jmap`, `key`, `kind`, `log`, `mailauth`,
+  `maildns`, `message`, `middlewares`, `mmdb`, `mux`, `netguard`, `norm`, `opt`,
+  `pgc`, `pgerr`, `proxyproto`, `qp`, `resp`, `scs`, `seal`, `set`, `slug`,
+  `smtp`, `t13n`, `trit`, `websocket`, `yaml`.
 - **Прикладний ярус:** `app`, `observe`, `jwt`, `auth`, `argon2id`, `session`, `mail`, `cli`, `creem`, `paddle`, `ledger`.
 
 Разом вони закривають “нудні”, але важливі краї прикладного коду: читання
@@ -93,6 +94,8 @@ stdlib базовою мовою проєкту й додає тільки то�
 | **Ідентичність** | `auth`, `argon2id`, `jwt`, `session` | Хешують паролі, видають і перевіряють токени, захищають маршрути, тримають браузерні сесії. |
 | **Дані** | `pgc`, `pgerr`, `seal` | Генерують типізований Go-код із SQL, класифікують помилки PostgreSQL і шифрують конфіденційні поля перед записом. |
 | **Вихідні з’єднання** | `netguard` | Перевіряє URL та обмежує IP-адреси й порти, до яких може підключитися клієнт. |
+| **Поштові сервери** | `smtp`, `mailauth`, `message`, `maildns`, `imap`, `jmap` | Приймають і доставляють пошту, перевіряють відправників, розбирають листи, планують DNS-записи та обслуговують поштові клієнти. |
+| **Балансувальники TCP** | `proxyproto` | Відновлює адреси клієнтів із заголовків PROXY protocol v2. |
 | **Геолокація за IP** | `mmdb` | Знаходить країну та інші географічні дані в локальному файлі MMDB. |
 | **Realtime / AI** | `websocket`, `ai` | Говорять RFC 6455; звертаються до LLM-провайдерів за одним інтерфейсом. |
 | **Спостережуваність** | `observe`, `log` | Виставляють `/healthz` і `/readyz`; продукують operational-логи. |
@@ -189,10 +192,15 @@ func run() error {
 - [**env** - .env файли, process environment і struct mapping](#env)
 - [**g** - generic-хелпери для слайсів, чисел, умов і конвертацій](#g)
 - [**git** - історія, bare-репозиторії та авторизований Git smart HTTP](#git)
+- [**imap** - клієнт і сервер IMAP поверх TLS](#imap)
 - [**is** - перевірка форматів і значень](#is)
+- [**jmap** - обробка запитів JMAP для поштових клієнтів](#jmap)
 - [**key** - зворотні короткі ключі для uint64 ID](#key)
 - [**kind** - кешована рефлексія для авторів парсерів і декодерів](#kind)
 - [**log** - рівневе логування у кілька напрямків](#log)
+- [**mailauth** - перевірка й підписи SPF, DKIM, DMARC та ARC](#mailauth)
+- [**maildns** - DNS-записи й маршрути поштового домену](#maildns)
+- [**message** - листи та MIME-частини з обмеженнями](#message)
 - [**middlewares** - net/http middleware: request ID, real IP, recovery, логування тощо](#middlewares)
 - [**mmdb** - пошук країни та інших географічних даних за IP-адресою](#mmdb)
 - [**mux** - ергономічний роутинг поверх net/http.ServeMux](#mux)
@@ -201,12 +209,14 @@ func run() error {
 - [**opt** - парсинг CLI-аргументів у структури](#opt)
 - [**pgc** - SQL-запити, скомпільовані в типобезпечний Go для PostgreSQL](#pgc)
 - [**pgerr** - коди помилок PostgreSQL та назви обмежень](#pgerr)
+- [**proxyproto** - адреси клієнтів за балансувальником TCP](#proxyproto)
 - [**qp** - типізоване читання URL query-параметрів](#qp)
 - [**resp** - HTTP response helpers поверх net/http](#resp)
 - [**scs** - перетворення і визначення стилів рядків](#scs)
 - [**seal** - автентифіковане шифрування полів бази даних із ротацією ключів](#seal)
 - [**set** - generic-множини для comparable типів](#set)
 - [**slug** - URL-friendly slug-и з Unicode-тексту](#slug)
+- [**smtp** - SMTP-сервер і клієнт доставки](#smtp)
 - [**t13n** - Unicode-to-ASCII транслітерація](#t13n)
 - [**trit** - тризначна логіка: False, Unknown, True](#trit)
 - [**websocket** - WebSocket (RFC 6455): клієнт і сервер](#websocket)
@@ -370,6 +380,37 @@ for _, entry := range entries { fmt.Println(entry.Path) }
 
 [github.com/goloop/git](https://github.com/goloop/git)
 
+## imap
+
+`github.com/goloop/imap` - клієнт і сервер IMAP. З’єднання завжди зашифровані:
+типово це implicit TLS, а клієнт також підтримує обов’язковий STARTTLS. Сервер
+працює за IMAP4rev1 і, за бажанням клієнта, IMAP4rev2 поверх вашої реалізації
+`Store`. Є IDLE, SORT, THREAD і швидка синхронізація для офлайн-клієнтів. Клієнт
+читає вміст листів потоком. Для кодувань використовується `golang.org/x/text`.
+
+```go
+func eachMessage(ctx context.Context, user, password string, visit func(imap.Entry, io.Reader) error) error {
+	c, err := imap.Dial(ctx, "imap.example.com:993", imap.ClientOptions{})
+	if err != nil {
+		return err
+	}
+	defer c.Close()
+	if err := c.Login(ctx, user, password); err != nil {
+		return err
+	}
+	if _, err := c.Select(ctx, "INBOX", true); err != nil {
+		return err
+	}
+	ids, err := c.UIDs(ctx, 1)
+	if err != nil {
+		return err
+	}
+	return c.Fetch(ctx, ids, visit)
+}
+```
+
+[Довідник API](https://github.com/goloop/imap/blob/v1.0.0/DOC.UK.md)
+
 ## is
 
 `is` - пакет валідації. Кожна функція відповідає на одне питання про значення:
@@ -398,6 +439,31 @@ func main() {
 ```
 
 **Детальніше:** [github.com/goloop/is](https://github.com/goloop/is) · [довідник](https://pkg.go.dev/github.com/goloop/is/v2)
+
+## jmap
+
+`github.com/goloop/jmap` обробляє запити JMAP - JSON-протоколу для поштових
+клієнтів. Пакет обмежує розмір пакета викликів, підставляє посилання між ними й
+зберігає порядок відповідей, а самі методи реалізує ваша функція `Handle`.
+Автентифікація та сховище лишаються у вашому застосунку.
+
+```go
+func api(d jmap.Dispatcher) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		answer, problem := d.Process(r.Context(), r.Body, "session-1")
+		if problem != nil {
+			w.Header().Set("Content-Type", "application/problem+json")
+			w.WriteHeader(problem.Status)
+			_ = json.NewEncoder(w).Encode(problem)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(answer)
+	}
+}
+```
+
+[Довідник API](https://github.com/goloop/jmap/blob/v1.0.0/DOC.UK.md)
 
 ## key
 
@@ -495,6 +561,72 @@ func main() {
 ```
 
 **Детальніше:** [github.com/goloop/log](https://github.com/goloop/log) · [довідник](https://pkg.go.dev/github.com/goloop/log/v2)
+
+## mailauth
+
+`github.com/goloop/mailauth` показує, чи справді лист надіслано від домену з поля
+From. Пакет перевіряє SPF, DKIM, DMARC і ARC, підписує вихідні листи, читає та
+створює звіти DMARC і TLS. `Signer.Sign` повертає лише поле `DKIM-Signature`:
+поставте його перед листом. Результат описує автентифікацію, а рішення про
+приймання ухвалює ваш код.
+
+```go
+func check(ctx context.Context, ip netip.Addr, sender, hello, author string, raw []byte) mailauth.DMARCResult {
+	dns := net.DefaultResolver
+	spf := mailauth.SPF(ctx, dns, ip, sender, hello)
+	dkim := mailauth.Verify(ctx, dns, raw, time.Time{})
+	return mailauth.DMARC(ctx, dns, author, false, spf.Result, dkim)
+}
+```
+
+[Приймання пошти з перевіркою відправника](goloop-handbook/chapters/17-mail-gateway.uk.md)
+· [Довідник API](https://github.com/goloop/mailauth/blob/v1.0.0/DOC.UK.md)
+
+## maildns
+
+`github.com/goloop/maildns` відповідає за DNS поштового домену. Пакет складає
+перелік записів MX, SPF, DKIM і DMARC, які має опублікувати клієнт, і порівнює їх
+із відповідями резолвера. Також він знаходить сервери, що приймають пошту домену,
+і перевіряє MTA-STS, DANE та DNSBL. Змін у DNS пакет не вносить.
+
+```go
+func exchanges(ctx context.Context, domain string) ([]string, error) {
+	hosts, err := maildns.Routes(ctx, net.DefaultResolver, domain)
+	if err != nil {
+		return nil, fmt.Errorf("route mail for %s: %w", domain, err)
+	}
+	return hosts, nil
+}
+```
+
+[Довідник API](https://github.com/goloop/maildns/blob/v1.0.0/DOC.UK.md)
+
+## message
+
+`github.com/goloop/message` читає лист і обходить його MIME-частини з обмеженнями
+на розмір, глибину та кількість. Початкові байти зберігаються, тому підписи можна
+перевірити й після розбору. Декодований HTML та імена файлів - це недовірені дані.
+Пакет також читає архіви mbox.
+
+```go
+func attachments(r io.Reader) ([]string, error) {
+	m, err := message.Read(r, message.Options{})
+	if err != nil {
+		return nil, err
+	}
+	var names []string
+	err = m.Walk(func(p message.Part) error {
+		if p.Filename != "" {
+			names = append(names, p.Filename)
+		}
+		return nil
+	})
+	return names, err
+}
+```
+
+[Приймання пошти з перевіркою відправника](goloop-handbook/chapters/17-mail-gateway.uk.md)
+· [Довідник API](https://github.com/goloop/message/blob/v1.0.0/DOC.UK.md)
 
 ## middlewares
 
@@ -611,9 +743,10 @@ func feedClient() (*http.Client, error) {
 }
 ```
 
+Метод `guard.WithResolver` дає змогу шукати імена через власний DNS-сервер.
 Для інших TCP-протоколів задайте потрібні порти й використовуйте
 `guard.Dialer()`. [Запити до URL з HTTP-обробника](goloop-handbook/chapters/02-http-json-api.uk.md#запит-до-url-користувача)
-· [Довідник API](https://github.com/goloop/netguard/blob/v1.0.0/DOC.UK.md)
+· [Довідник API](https://github.com/goloop/netguard/blob/v1.1.0/DOC.UK.md)
 
 ## norm
 
@@ -726,6 +859,24 @@ err = q.WithTx(tx).DeleteUser(ctx, u.ID)
 lock-файл, таблиця історії й згенерований код не змінюються несумісно в межах
 v1.
 
+Сервіс також може містити міграції у власному бінарному файлі й застосовувати їх
+на старті через пакет `github.com/goloop/pgc/migrate`. Перевірки, лок і таблиця
+історії в нього спільні з командою:
+
+```go
+//go:embed migrations/*.sql
+var files embed.FS
+
+func applyMigrations(ctx context.Context, dsn string) error {
+	dir, err := fs.Sub(files, "migrations")
+	if err != nil {
+		return err
+	}
+	_, err = migrate.Apply(ctx, dsn, dir, migrate.Options{})
+	return err
+}
+```
+
 **Детальніше:** [github.com/goloop/pgc](https://github.com/goloop/pgc) · [довідник](https://pkg.go.dev/github.com/goloop/pgc)
 
 ## pgerr
@@ -745,6 +896,23 @@ func emailAlreadyUsed(err error) bool {
 
 [Обробка помилок запитів PostgreSQL](goloop-handbook/chapters/04-postgresql.uk.md#помилки-обмежень-та-зашифровані-поля)
 · [Довідник API](https://github.com/goloop/pgerr/blob/v1.0.0/DOC.UK.md)
+
+## proxyproto
+
+`github.com/goloop/proxyproto` повертає адресу клієнта, коли перед сервісом стоїть
+балансувальник TCP. Пакет обгортає `net.Listener` і вимагає заголовок PROXY
+protocol v2 у кожному з’єднанні. Підключатися можуть лише вказані адреси, бо сам
+заголовок не автентифікований.
+
+```go
+func behindBalancer(base net.Listener, balancer netip.Prefix) (net.Listener, error) {
+	return proxyproto.NewListener(base, proxyproto.Config{
+		Trusted: []netip.Prefix{balancer},
+	})
+}
+```
+
+[Довідник API](https://github.com/goloop/proxyproto/blob/v1.0.0/DOC.UK.md)
 
 ## qp
 
@@ -923,6 +1091,35 @@ func main() {
 ```
 
 **Детальніше:** [github.com/goloop/slug](https://github.com/goloop/slug) · [довідник](https://pkg.go.dev/github.com/goloop/slug/v2)
+
+## smtp
+
+`github.com/goloop/smtp` приймає й доставляє пошту через SMTP. Сервер відповідає за
+протокол, TLS та обмеження. Ваші функції визначають, які адресати існують і де
+зберегти лист, а nil із `Data` підтверджує, що його збережено. `Client.Deliver`
+надсилає один лист одному адресату й повідомляє, коли результат невідомий. Щоб
+скласти й надіслати лист із застосунку, почніть із [`mail`](#mail).
+
+```go
+func inbound(tlsConfig *tls.Config, local func(string) bool, store func(context.Context, smtp.Envelope, io.Reader) error) smtp.Server {
+	return smtp.Server{
+		Hostname:  "mx.example.com",
+		TLSConfig: tlsConfig,
+		Handler: smtp.Handler{
+			Recipient: func(_ context.Context, _ smtp.Envelope, to string) error {
+				if !local(to) {
+					return smtp.Reject(550, "5.1.1", "No such mailbox")
+				}
+				return nil
+			},
+			Data: store,
+		},
+	}
+}
+```
+
+[Приймання пошти з перевіркою відправника](goloop-handbook/chapters/17-mail-gateway.uk.md)
+· [Довідник API](https://github.com/goloop/smtp/blob/v1.0.0/DOC.UK.md)
 
 ## t13n
 
@@ -1341,6 +1538,10 @@ func main() {
 }
 ```
 
+`Message.Bytes` повертає повний MIME-лист для підпису або черги доставки. Приклад із
+підписом DKIM є в розділі
+[Приймання пошти з перевіркою відправника](goloop-handbook/chapters/17-mail-gateway.uk.md).
+
 **Детальніше:** [github.com/goloop/mail](https://github.com/goloop/mail) · [довідник](https://pkg.go.dev/github.com/goloop/mail)
 
 ## cli
@@ -1381,6 +1582,12 @@ output, `set` і `g` у business logic, `key` для публічних reversib
 Для запитів за URL, який вказав користувач, є `netguard`. Для визначення країни
 за IP-адресою клієнта є `mmdb`.
 
+Щоб надсилати листи із застосунку, досить `mail`. Для власного поштового сервісу
+приймайте листи через `smtp`, перевіряйте відправника через `mailauth` і розбирайте
+вміст через `message`. Для доменів клієнтів є `maildns`, для поштових програм -
+`imap` і `jmap`, а `proxyproto` потрібен, коли адресу клієнта приховує
+балансувальник TCP.
+
 Для форми цілого сервісу візьми прикладний ярус: `app`, щоб володіти життєвим
 циклом start/stop і graceful shutdown, `observe` для health- і
 readiness-ендпоінтів, `auth`, `jwt` і `session` для токенів, захисту маршрутів і
@@ -1394,6 +1601,8 @@ goloop-first проєкт, тож ти стартуєш із робочого с
 ## Версії модулів
 
 Перші версії `pgerr`, `seal`, `netguard` і `mmdb` опубліковано 9 грудня 2026 року.
+Перші версії `imap`, `jmap`, `mailauth`, `maildns`, `message`, `proxyproto` і
+`smtp`, а також 1.1.0 для `mail`, `netguard` і `pgc` вийшли 23 грудня 2026 року.
 Інші версії в таблиці зафіксовано 26 листопада 2026 року.
 
 | Модуль | Версія | Зміни |
@@ -1412,19 +1621,24 @@ goloop-first проєкт, тож ти стартуєш із робочого с
 | [gemini](https://github.com/goloop/gemini) | [v1.2.3](https://github.com/goloop/gemini/tree/v1.2.3) | Підпис виклику функції зберігається під час повторного надсилання історії. |
 | [git](#git) | [v0.2.2](https://github.com/goloop/git/tree/v0.2.2) | Операції з репозиторіями та smart HTTP із перевірками через зворотний проксі.
 | [grok](https://github.com/goloop/grok) | [v1.2.3](https://github.com/goloop/grok/tree/v1.2.3) | Довгі потоки залишаються відкритими. Обрив відповіді повертає помилку. |
+| [imap](https://github.com/goloop/imap) | [v1.0.0](https://github.com/goloop/imap/tree/v1.0.0) | Клієнт і сервер IMAP із TLS, IDLE, SORT, THREAD та офлайн-синхронізацією. |
 | [is](https://github.com/goloop/is) | [v2.4.1](https://github.com/goloop/is/tree/v2.4.1) | URL потребує імені хоста. Перевірка часу RFC 3339 приймає рік 0000. |
 | [jwt](https://github.com/goloop/jwt) | v1.1.1 | Audience коректно декодує null у nil. Verify використовує вихідний підрядок для перевірки підпису та обмежене розбиття токена. |
+| [jmap](https://github.com/goloop/jmap) | [v1.0.0](https://github.com/goloop/jmap/tree/v1.0.0) | Обробляє пакети JMAP із посиланнями на результати, фільтрами, blob і push-запитами. |
 | [key](https://github.com/goloop/key) | v2.1.1 | Перевірено межі uint64, UTF-8, канонічність ключів, відбір випадкових значень та завершення ітераторів. Підтверджених багів чи необхідної оптимізації не виявлено. |
 | [kind](https://github.com/goloop/kind) | v1.0.0 | Depth, Leaf та Base більше не падають на nil receiver. Перевірено рекурсивні дескриптори, кеш і копії індексів полів. |
 | [ledger](https://github.com/goloop/ledger) | [v1.0.1](https://github.com/goloop/ledger/tree/v1.0.1) | Повтори операцій зберігають журнал. Утримку можна зняти після повної заміни бонусного кошика. |
 | [log](https://github.com/goloop/log) | [v2.3.4](https://github.com/goloop/log/tree/v2.3.4) | Зберігається час події зі slog.Record. |
-| [mail](https://github.com/goloop/mail) | v1.0.0 | Base64-вкладення кодується одразу в остаточний буфер. Скасування контексту перериває очікування SMTP greeting та авторизації. |
+| [mail](https://github.com/goloop/mail) | [v1.1.0](https://github.com/goloop/mail/tree/v1.1.0) | Повертає повні байти MIME для підпису. Створює звіти SMTP TLS і сповіщення про недоставку. |
+| [mailauth](https://github.com/goloop/mailauth) | [v1.0.0](https://github.com/goloop/mailauth/tree/v1.0.0) | Перевіряє SPF, DKIM, DMARC і ARC, підписує листи та обробляє звіти. |
+| [maildns](https://github.com/goloop/maildns) | [v1.0.0](https://github.com/goloop/maildns/tree/v1.0.0) | Планує й перевіряє поштові DNS-записи. Визначає MX, MTA-STS, DANE та DNSBL. |
+| [message](https://github.com/goloop/message) | [v1.0.0](https://github.com/goloop/message/tree/v1.0.0) | Читає листи й MIME-частини з обмеженнями та зберігає початкові байти. |
 | [middlewares](https://github.com/goloop/middlewares) | [v1.1.0](https://github.com/goloop/middlewares/tree/v1.1.0) | Розрізняє кешовані CORS-відповіді та за потреби обмежує сховище лімітера.
 | [mistral](https://github.com/goloop/mistral) | [v1.1.6](https://github.com/goloop/mistral/tree/v1.1.6) | Відхиляє неповні набори векторів і перевіряє аргументи інструментів.
 | [mmdb](https://github.com/goloop/mmdb) | [v1.0.0](https://github.com/goloop/mmdb/tree/v1.0.0) | Знаходить код країни та інші геодані за IP-адресою у файлах MMDB. |
 | [mobilesam](https://github.com/goloop/mobilesam) | [v0.0.2](https://github.com/goloop/mobilesam/tree/v0.0.2) | Адаптер ONNX Runtime і HTTP-сервіс сегментації зображень за підказками. |
 | [mux](https://github.com/goloop/mux) | v1.4.1 | Перевірено маршрутизацію, fallback, mount та обгортки ResponseWriter. Підтверджених дефектів не виявлено. |
-| [netguard](https://github.com/goloop/netguard) | [v1.0.0](https://github.com/goloop/netguard/tree/v1.0.0) | Перевіряє URL вихідних запитів, адреси перенаправлень та IP-адреси призначення. |
+| [netguard](https://github.com/goloop/netguard) | [v1.1.0](https://github.com/goloop/netguard/tree/v1.1.0) | Захищені клієнти можуть використовувати власний DNS-резолвер. |
 | [norm](https://github.com/goloop/norm) | [v1.0.3](https://github.com/goloop/norm/tree/v1.0.3) | IP, IPv4 та IPv6 розбирають і канонізують адресу за один виклик netip. |
 | [observe](https://github.com/goloop/observe) | [v1.0.1](https://github.com/goloop/observe/tree/v1.0.1) | Одночасні перевірки готовності очікують один виклик для кожної залежності. |
 | [ollama](https://github.com/goloop/ollama) | [v1.1.5](https://github.com/goloop/ollama/tree/v1.1.5) | Після надходження заголовків потік залишається відкритим. Обрив повертає помилку. |
@@ -1432,8 +1646,9 @@ goloop-first проєкт, тож ти стартуєш із робочого с
 | [openrouter](https://github.com/goloop/openrouter) | [v1.1.6](https://github.com/goloop/openrouter/tree/v1.1.6) | Помилка провайдера повертається й після отримання частини відповіді. |
 | [opt](https://github.com/goloop/opt) | v2.4.1 | Після terminator другий -- залишається позиційним аргументом. Заперечення no- дозволено лише для bool. Розділення long option не створює зріз. |
 | [paddle](https://github.com/goloop/paddle) | v1.0.0 | Перевірено підписи webhook, обмеження відповіді, retry, ідемпотентність та курсори. Поточний API стабілізовано без зміни алгоритмів. |
-| [pgc](https://github.com/goloop/pgc) | [v1.0.4](https://github.com/goloop/pgc/tree/v1.0.4) | Перевіряє генерацію за lock-файлом і проходить інтеграційні тести PostgreSQL.
+| [pgc](https://github.com/goloop/pgc) | [v1.1.0](https://github.com/goloop/pgc/tree/v1.1.0) | Застосовує міграції з вбудованої файлової системи та під’єднується через Unix-сокет. |
 | [pgerr](https://github.com/goloop/pgerr) | [v1.0.0](https://github.com/goloop/pgerr/tree/v1.0.0) | Читає коди SQLSTATE та назви обмежень із помилок PostgreSQL. |
+| [proxyproto](https://github.com/goloop/proxyproto) | [v1.0.0](https://github.com/goloop/proxyproto/tree/v1.0.0) | Читає заголовки PROXY protocol v2 від довірених балансувальників. |
 | [qp](https://github.com/goloop/qp) | v2.2.1 | Each(Clamp(...)) застосовується до елементів списку. Видалено повторне клонування fallback при помилці. |
 | [resp](https://github.com/goloop/resp) | v2.3.2 | Правило одиничного заголовка працює незалежно від регістру імені. Перевірено кодування, cookie та заголовки завантажень. |
 | [scs](https://github.com/goloop/scs) | v2.1.2 | Нормалізація слів використовує strings.ToLower без проміжного масиву рун. Перевірено межі абревіатур, Unicode та стилі. |
@@ -1444,6 +1659,7 @@ goloop-first проєкт, тож ти стартуєш із робочого с
 | [set](https://github.com/goloop/set) | v2.1.2 | IsDisjoint та generic Map, Reduce, Fold приймають nil як порожню множину. Перетин починається з найменшої множини без копії великого receiver. JSON null однаковий із пробілами. |
 | [site](https://github.com/goloop/site) | v0.0.1 | Репозиторій містить лише концепцію порталу, без go.mod і виконуваного коду. Реліз v1 програмного модуля не створюється за відсутності реалізації. |
 | [slug](https://github.com/goloop/slug) | v2.4.1 | Буфер результату з WithMaxLength обмежено потрібною довжиною. Перевірено суфікси унікальності, fallback та транслітерацію. |
+| [smtp](https://github.com/goloop/smtp) | [v1.0.0](https://github.com/goloop/smtp/tree/v1.0.0) | Приймає й доставляє пошту з TLS, SMTPUTF8 та DANE. |
 | [t13n](https://github.com/goloop/t13n) | v2.2.2 | Обхід UTF-8 не створює копію всього тексту як []rune. Великий offset користувацького правила більше не переповнює індекс. |
 | [trit](https://github.com/goloop/trit) | v2.2.1 | Перевірено таблиці логіки, нормалізацію, JSON, SQL Scan, агрегати та ітератори. Підстав для зміни поведінки не виявлено. |
 | [websocket](https://github.com/goloop/websocket) | v1.0.1 | Upgrader застосовує безпечну верхню межу read limit. Валідація UTF-8 на межі фрагментів використовує фіксований буфер замість копіювання наступного фрагмента. |
