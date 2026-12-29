@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.1] - 2026-12-29
+
+Update the English and Ukrainian catalogs for the latest patch releases,
+including the nine clients that now use ai v1.3.3. Link every version in
+both tables to its release tag and refresh the JMAP and SMTP references.
+
 ## [1.2.0] - 2026-12-29
 
 Record the patch releases published later on 29 December 2026 in both version tables, point the API references at them, and list this catalog under its own current version.
