@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.2.0] - 2026-12-29
+
+Record the patch releases published later on 29 December 2026 in both version tables, point the API references at them, and list this catalog under its own current version.
+
 ## [1.1.0] - 2026-12-29
 
 Record the releases published by 29 December 2026 in both version tables and point the API references at them.

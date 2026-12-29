@@ -368,7 +368,7 @@ func main() {
 файлів, роботи з гілками, синхронізації та резервного копіювання.
 Для внутрішнього сервера пакет `githttp` підключає smart HTTP до
 `net/http`; застосунок перевіряє права команди на конкретний репозиторій.
-Опубліковано v0.2.3.
+Опубліковано v0.2.4.
 
 ```go
 repo, err := client.OpenManaged(ctx, root, "team/tools.git")
@@ -409,7 +409,7 @@ func eachMessage(ctx context.Context, user, password string, visit func(imap.Ent
 }
 ```
 
-[Довідник API](https://github.com/goloop/imap/blob/v1.1.0/DOC.UK.md)
+[Довідник API](https://github.com/goloop/imap/blob/v1.1.1/DOC.UK.md)
 
 ## is
 
@@ -463,7 +463,7 @@ func api(d jmap.Dispatcher) http.HandlerFunc {
 }
 ```
 
-[Довідник API](https://github.com/goloop/jmap/blob/v1.0.1/DOC.UK.md)
+[Довідник API](https://github.com/goloop/jmap/blob/v1.0.2/DOC.UK.md)
 
 ## key
 
@@ -580,7 +580,7 @@ func check(ctx context.Context, ip netip.Addr, sender, hello, author string, raw
 ```
 
 [Приймання пошти з перевіркою відправника](goloop-handbook/chapters/17-mail-gateway.uk.md)
-· [Довідник API](https://github.com/goloop/mailauth/blob/v1.0.1/DOC.UK.md)
+· [Довідник API](https://github.com/goloop/mailauth/blob/v1.0.2/DOC.UK.md)
 
 ## maildns
 
@@ -599,7 +599,7 @@ func exchanges(ctx context.Context, domain string) ([]string, error) {
 }
 ```
 
-[Довідник API](https://github.com/goloop/maildns/blob/v1.1.0/DOC.UK.md)
+[Довідник API](https://github.com/goloop/maildns/blob/v1.2.0/DOC.UK.md)
 
 ## message
 
@@ -912,7 +912,7 @@ func behindBalancer(base net.Listener, balancer netip.Prefix) (net.Listener, err
 }
 ```
 
-[Довідник API](https://github.com/goloop/proxyproto/blob/v1.1.0/DOC.UK.md)
+[Довідник API](https://github.com/goloop/proxyproto/blob/v1.1.1/DOC.UK.md)
 
 ## qp
 
@@ -1119,7 +1119,7 @@ func inbound(tlsConfig *tls.Config, local func(string) bool, store func(context.
 ```
 
 [Приймання пошти з перевіркою відправника](goloop-handbook/chapters/17-mail-gateway.uk.md)
-· [Довідник API](https://github.com/goloop/smtp/blob/v1.1.0/DOC.UK.md)
+· [Довідник API](https://github.com/goloop/smtp/blob/v1.1.1/DOC.UK.md)
 
 ## t13n
 
@@ -1607,63 +1607,63 @@ goloop-first проєкт, тож ти стартуєш із робочого с
 
 | Модуль | Версія | Зміни |
 |---|---|---|
-| [ai](https://github.com/goloop/ai) | [v1.3.1](https://github.com/goloop/ai/tree/v1.3.1) | Повторні спроби використовують те саме з'єднання, а потоки подій читаються з меншою кількістю алокацій. |
+| [ai](https://github.com/goloop/ai) | [v1.3.2](https://github.com/goloop/ai/tree/v1.3.2) | Обмежує час очікування відхиленої відповіді перед повторною спробою. |
 | [anthropic](https://github.com/goloop/anthropic) | [v1.1.6](https://github.com/goloop/anthropic/tree/v1.1.6) | Передає вхідні дані кожного відтвореного виклику інструмента й зіставляє помилки потоку з їхніми статусами. |
-| [app](https://github.com/goloop/app) | [v1.0.2](https://github.com/goloop/app/tree/v1.0.2) | Зупиняє запуск на запит завершення й зберігає помилки компонентів, що збіглися із завершенням. |
+| [app](https://github.com/goloop/app) | [v1.0.3](https://github.com/goloop/app/tree/v1.0.3) | Повідомляє про фатальну помилку, яку раніше приховував невдалий запуск. |
 | [argon2id](https://github.com/goloop/argon2id) | [v1.2.0](https://github.com/goloop/argon2id/tree/v1.2.0) | Смуги хеша заповнюються паралельно. |
 | [auth](https://github.com/goloop/auth) | [v1.0.2](https://github.com/goloop/auth/tree/v1.0.2) | Виконує перевірку пароля за повний час, навіть коли хеш-приманку не вдається прочитати. |
-| [cli](https://github.com/goloop/cli) | [v1.2.0](https://github.com/goloop/cli/tree/v1.2.0) | Перевіряє імена файлів і посилання та сканує удвічі швидше. |
-| [cohere](https://github.com/goloop/cohere) | [v1.1.7](https://github.com/goloop/cohere/tree/v1.1.7) | Перелічує всі моделі й перевіряє кількість ембедингів. |
+| [cli](https://github.com/goloop/cli) | [v1.2.2](https://github.com/goloop/cli/tree/v1.2.2) | Розпізнає файл правил через посилання і відхиляє шляхи модулів, які не приймає Go. |
+| [cohere](https://github.com/goloop/cohere) | [v1.1.8](https://github.com/goloop/cohere/tree/v1.1.8) | Проходить усі сторінки списку моделей і відхиляє порожні вектори. |
 | [creem](https://github.com/goloop/creem) | v1.0.0 | Перевірено повтори HTTP-запитів, обмеження тіла, підписи webhook, пагінацію і декодування часу. Підстав для зміни алгоритмів не виявлено; стабілізація поточного API. |
 | [deepseek](https://github.com/goloop/deepseek) | [v1.1.7](https://github.com/goloop/deepseek/tree/v1.1.7) | Перехід на ai v1.3.1. |
 | [env](https://github.com/goloop/env) | [v2.8.5](https://github.com/goloop/env/tree/v2.8.5) | Коментар на місці значення читається як порожнє значення, а мітка порядку байтів пропускається. |
-| [g](https://github.com/goloop/g) | [v2.3.3](https://github.com/goloop/g/tree/v2.3.3) | Виправлено директиви дня тижня й мікросекунд у шаблонах дат, пришвидшено фільтри та розбір дат. |
-| [gemini](https://github.com/goloop/gemini) | [v1.2.4](https://github.com/goloop/gemini/tree/v1.2.4) | Токени міркування рахуються як вихідні, а імена моделей приймаються з префіксом. |
-| [git](#git) | [v0.2.3](https://github.com/goloop/git/tree/v0.2.3) | Скасовані команди прибирають свої блокування, а нечитабельні дати комітів не зривають перелік. |
+| [g](https://github.com/goloop/g) | [v2.3.4](https://github.com/goloop/g/tree/v2.3.4) | Зберігає NaN з другого зрізу в симетричній різниці. |
+| [gemini](https://github.com/goloop/gemini) | [v1.2.5](https://github.com/goloop/gemini/tree/v1.2.5) | Проходить усі сторінки списку моделей і відхиляє відсутні вектори. |
+| [git](#git) | [v0.2.4](https://github.com/goloop/git/tree/v0.2.4) | Завершує допоміжні процеси, які пережили скасовану команду. |
 | [grok](https://github.com/goloop/grok) | [v1.2.4](https://github.com/goloop/grok/tree/v1.2.4) | Перехід на ai v1.3.1. |
-| [imap](https://github.com/goloop/imap) | [v1.1.0](https://github.com/goloop/imap/tree/v1.1.0) | Додано APPENDLIMIT, плавне завершення й дешевшу синхронізацію скриньок. |
+| [imap](https://github.com/goloop/imap) | [v1.1.1](https://github.com/goloop/imap/tree/v1.1.1) | Обробляє один раз UID, повторений у довгій вибірці. |
 | [is](https://github.com/goloop/is) | [v2.4.2](https://github.com/goloop/is/tree/v2.4.2) | Приймає другий діапазон MasterCard і перевіряє поширені формати без шаблонів. |
 | [jwt](https://github.com/goloop/jwt) | [v1.1.2](https://github.com/goloop/jwt/tree/v1.1.2) | Відхиляє токени з неканонічним кодуванням сегментів і перевіряє швидше. |
-| [jmap](https://github.com/goloop/jmap) | [v1.0.1](https://github.com/goloop/jmap/tree/v1.0.1) | Конверт запиту читається строго, а посилання на результати розв'язуються без повторного кодування JSON. |
+| [jmap](https://github.com/goloop/jmap) | [v1.0.2](https://github.com/goloop/jmap/tree/v1.0.2) | Зберігає null у посиланнях на результат і рахує в ліміті лише підставлені значення. |
 | [key](https://github.com/goloop/key) | [v2.1.2](https://github.com/goloop/key/tree/v2.1.2) | Ключі з ASCII-алфавітом кодуються й декодуються побайтно. |
 | [kind](https://github.com/goloop/kind) | [v1.0.1](https://github.com/goloop/kind/tree/v1.0.1) | HasField більше не виділяє пам'ять. |
 | [ledger](https://github.com/goloop/ledger) | [v1.0.1](https://github.com/goloop/ledger/tree/v1.0.1) | Повтори операцій зберігають журнал. Утримку можна зняти після повної заміни бонусного кошика. |
-| [log](https://github.com/goloop/log) | [v2.4.0](https://github.com/goloop/log/tree/v2.4.0) | Поля помилок у JSON-логах пишуться текстом, текстові поля беруться в лапки, логування пришвидшено. |
+| [log](https://github.com/goloop/log) | [v2.4.1](https://github.com/goloop/log/tree/v2.4.1) | Зберігає власну копію виходів, переданих у SetOutputs. |
 | [mail](https://github.com/goloop/mail) | [v1.1.1](https://github.com/goloop/mail/tree/v1.1.1) | Автентифікація через незашифровані з'єднання поза localhost і домен відправника в Message-ID. |
-| [mailauth](https://github.com/goloop/mailauth) | [v1.0.1](https://github.com/goloop/mailauth/tree/v1.0.1) | Зберігає поодинокі розриви рядків у хешах тіла DKIM і суворіше розбирає SPF та ARC. |
-| [maildns](https://github.com/goloop/maildns) | [v1.1.0](https://github.com/goloop/maildns/tree/v1.1.0) | Готовність MX оцінюється за пріоритетом, політика розбирається за RFC 8461, запити виконуються одночасно. |
+| [mailauth](https://github.com/goloop/mailauth) | [v1.0.2](https://github.com/goloop/mailauth/tree/v1.0.2) | Не враховує механізми після першого all, оцінюючи небезпечність запису SPF. |
+| [maildns](https://github.com/goloop/maildns) | [v1.2.0](https://github.com/goloop/maildns/tree/v1.2.0) | Виконує запити одночасно лише для резолвера, який це дозволяє, і відхиляє поля MTA-STS без значення. |
 | [message](https://github.com/goloop/message) | [v1.0.1](https://github.com/goloop/message/tree/v1.0.1) | Приймає листи без тіла й відхиляє групи в полях з однією адресою. |
 | [middlewares](https://github.com/goloop/middlewares) | [v1.2.0](https://github.com/goloop/middlewares/tree/v1.2.0) | Клієнт IPv6 обмежується за своєю мережею, а відповіді на діапазони не стискаються. |
-| [mistral](https://github.com/goloop/mistral) | [v1.1.7](https://github.com/goloop/mistral/tree/v1.1.7) | Надсилає лише наявні в API параметри й читає вміст потоку у формі списку. |
+| [mistral](https://github.com/goloop/mistral) | [v1.1.8](https://github.com/goloop/mistral/tree/v1.1.8) | Повідомляє про поле неправильного типу в події потоку, вміст якої є списком. |
 | [mmdb](https://github.com/goloop/mmdb) | [v1.0.1](https://github.com/goloop/mmdb/tree/v1.0.1) | Обхід дерева пошуку без запису шляху. |
 | [mobilesam](https://github.com/goloop/mobilesam) | [v0.0.3](https://github.com/goloop/mobilesam/tree/v0.0.3) | Маски трасуються через segment 0.0.2, а спільний секрет порівнюється за дайджестом. |
-| [mux](https://github.com/goloop/mux) | [v1.4.2](https://github.com/goloop/mux/tree/v1.4.2) | Перехід на resp v2.4.0. |
+| [mux](https://github.com/goloop/mux) | [v1.4.3](https://github.com/goloop/mux/tree/v1.4.3) | Перехід на resp v2.4.1. |
 | [netguard](https://github.com/goloop/netguard) | [v1.1.0](https://github.com/goloop/netguard/tree/v1.1.0) | Захищені клієнти можуть використовувати власний DNS-резолвер. |
 | [norm](https://github.com/goloop/norm) | [v1.0.4](https://github.com/goloop/norm/tree/v1.0.4) | Будь-який пробільний символ вважається групуванням, а URL переводиться в нижній регістр лише після початкової схеми. |
 | [observe](https://github.com/goloop/observe) | [v1.0.2](https://github.com/goloop/observe/tree/v1.0.2) | Спільна перевірка готовності триває, коли запит, що її почав, скасовано. |
 | [ollama](https://github.com/goloop/ollama) | [v1.1.6](https://github.com/goloop/ollama/tree/v1.1.6) | З кожним результатом інструмента надсилається його ім'я. |
-| [openai](https://github.com/goloop/openai) | [v1.3.2](https://github.com/goloop/openai/tree/v1.3.2) | Повідомляє про невдалі відповіді й помилки потоку та проходить усі сторінки списку. |
-| [openrouter](https://github.com/goloop/openrouter) | [v1.1.7](https://github.com/goloop/openrouter/tree/v1.1.7) | Потокові виклики інструментів зі спільним індексом не змішуються. |
+| [openai](https://github.com/goloop/openai) | [v1.3.3](https://github.com/goloop/openai/tree/v1.3.3) | Вважає результат модерації без вердикту відсутнім і розділяє виклики інструментів, що чергуються. |
+| [openrouter](https://github.com/goloop/openrouter) | [v1.1.8](https://github.com/goloop/openrouter/tree/v1.1.8) | Розділяє виклики інструментів зі спільним індексом, що чергуються. |
 | [opt](https://github.com/goloop/opt) | [v2.4.2](https://github.com/goloop/opt/tree/v2.4.2) | Одинокий дефіс приймається як значення опції, а хибне значення повідомляється один раз. |
 | [paddle](https://github.com/goloop/paddle) | v1.0.0 | Перевірено підписи webhook, обмеження відповіді, retry, ідемпотентність та курсори. Поточний API стабілізовано без зміни алгоритмів. |
 | [pgc](https://github.com/goloop/pgc) | [v1.1.0](https://github.com/goloop/pgc/tree/v1.1.0) | Застосовує міграції з вбудованої файлової системи та під’єднується через Unix-сокет. |
 | [pgerr](https://github.com/goloop/pgerr) | [v1.1.0](https://github.com/goloop/pgerr/tree/v1.1.0) | Обмеження читається також із поля Constraint, а прості обгортки розгортаються напряму. |
-| [proxyproto](https://github.com/goloop/proxyproto) | [v1.1.0](https://github.com/goloop/proxyproto/tree/v1.1.0) | Приймає відображені адреси IPv4 і перевірки LOCAL та переживає тимчасові збої приймання з'єднань. |
+| [proxyproto](https://github.com/goloop/proxyproto) | [v1.1.1](https://github.com/goloop/proxyproto/tree/v1.1.1) | Відхиляє недозволену команду LOCAL до читання її блоку. |
 | [qp](https://github.com/goloop/qp) | [v2.2.2](https://github.com/goloop/qp/tree/v2.2.2) | Упорядковано пунктуацію в коментарях і документації. |
-| [resp](https://github.com/goloop/resp) | [v2.4.0](https://github.com/goloop/resp/tree/v2.4.0) | Проєкція полів зважає на вбудовані структури й опції тегу json. |
+| [resp](https://github.com/goloop/resp) | [v2.4.1](https://github.com/goloop/resp/tree/v2.4.1) | Розв'язує конфлікти імен полів і omitzero так, як це робить encoding/json. |
 | [scs](https://github.com/goloop/scs) | [v2.1.3](https://github.com/goloop/scs/tree/v2.1.3) | Стилі перетворюються за одну алокацію, без рядка на кожне слово. |
 | [seal](https://github.com/goloop/seal) | [v1.0.1](https://github.com/goloop/seal/tree/v1.0.1) | Приймає розриви рядків довкола записів ключів і швидше перевіряє зашифровані значення. |
-| [segment](https://github.com/goloop/segment) | [v0.0.2](https://github.com/goloop/segment/tree/v0.0.2) | Отвори призначаються, а області растеризуються за лінійний час. |
-| [self](https://github.com/goloop/self) | v1.0.1 | Посилається на опубліковані версії та оновлює робочі рецепти.
+| [segment](https://github.com/goloop/segment) | [v0.0.3](https://github.com/goloop/segment/tree/v0.0.3) | Растеризує контур за ребрами, що перетинають кожен рядок. |
+| [self](https://github.com/goloop/self) | [v1.2.0](https://github.com/goloop/self/tree/v1.2.0) | Фіксує релізи, опубліковані до кінця 29 грудня 2026 року. |
 | [session](https://github.com/goloop/session) | [v1.1.0](https://github.com/goloop/session/tree/v1.1.0) | Сесія завантажується з першої чинної кукі, а кукі закінчується на абсолютній межі. |
-| [set](https://github.com/goloop/set) | [v2.2.0](https://github.com/goloop/set/tree/v2.2.0) | Множини пишуться в JSON у сталому порядку, а вилучення безпечні для nil-множини. |
+| [set](https://github.com/goloop/set) | [v2.2.1](https://github.com/goloop/set/tree/v2.2.1) | Описує подання множини байтів у JSON рядком base64. |
 | [site](https://github.com/goloop/site) | v0.0.1 | Репозиторій містить лише концепцію порталу, без go.mod і виконуваного коду. Реліз v1 програмного модуля не створюється за відсутності реалізації. |
 | [slug](https://github.com/goloop/slug) | [v2.4.2](https://github.com/goloop/slug/tree/v2.4.2) | Розбиття тексту зупиняється, щойно обмежений за довжиною slug заповнено. |
-| [smtp](https://github.com/goloop/smtp) | [v1.1.0](https://github.com/goloop/smtp/tree/v1.1.0) | Додано конвеєризацію, швидке завершення й відмови, що доходять до сторони, яка надсилає. |
+| [smtp](https://github.com/goloop/smtp) | [v1.1.1](https://github.com/goloop/smtp/tree/v1.1.1) | Перевіряє параметр AUTH команди MAIL за його граматикою. |
 | [t13n](https://github.com/goloop/t13n) | [v2.2.3](https://github.com/goloop/t13n/tree/v2.2.3) | Транслітерація швидша, результат не змінився. |
 | [trit](https://github.com/goloop/trit) | [v2.2.2](https://github.com/goloop/trit/tree/v2.2.2) | Описано, як trit проходить через цілочислові булеві колонки. |
 | [websocket](https://github.com/goloop/websocket) | v1.0.1 | Upgrader застосовує безпечну верхню межу read limit. Валідація UTF-8 на межі фрагментів використовує фіксований буфер замість копіювання наступного фрагмента. |
-| [yaml](https://github.com/goloop/yaml) | [v1.0.2](https://github.com/goloop/yaml/tree/v1.0.2) | Зберігає початкові порожні рядки згорнутих скалярів і читає екрановані сурогатні пари як один символ. |
+| [yaml](https://github.com/goloop/yaml) | [v1.0.3](https://github.com/goloop/yaml/tree/v1.0.3) | Читає кінець блокового скаляра та його рядки з пробілів так, як визначає формат. |
 
 У `go.mod` кожного виконуваного рецепта вказано мінімальні версії його залежностей.
 
