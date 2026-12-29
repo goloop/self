@@ -364,7 +364,7 @@ func main() {
 `git` exposes native Git through Go for history, trees, files, branches,
 synchronization and backups. For an internal Git server, mount the
 `githttp` smart HTTP handler and supply the application's per-repository
-team authorization. Published release: v0.2.2.
+team authorization. Published release: v0.2.3.
 
 ```go
 repo, err := client.OpenManaged(ctx, root, "team/tools.git")
@@ -406,7 +406,7 @@ func eachMessage(ctx context.Context, user, password string, visit func(imap.Ent
 }
 ```
 
-[API reference](https://github.com/goloop/imap/blob/v1.0.0/DOC.md)
+[API reference](https://github.com/goloop/imap/blob/v1.1.0/DOC.md)
 
 ## is
 
@@ -460,7 +460,7 @@ func api(d jmap.Dispatcher) http.HandlerFunc {
 }
 ```
 
-[API reference](https://github.com/goloop/jmap/blob/v1.0.0/DOC.md)
+[API reference](https://github.com/goloop/jmap/blob/v1.0.1/DOC.md)
 
 ## key
 
@@ -576,7 +576,7 @@ func check(ctx context.Context, ip netip.Addr, sender, hello, author string, raw
 ```
 
 [Receiving mail and checking its sender](goloop-handbook/chapters/17-mail-gateway.md)
-· [API reference](https://github.com/goloop/mailauth/blob/v1.0.0/DOC.md)
+· [API reference](https://github.com/goloop/mailauth/blob/v1.0.1/DOC.md)
 
 ## maildns
 
@@ -595,7 +595,7 @@ func exchanges(ctx context.Context, domain string) ([]string, error) {
 }
 ```
 
-[API reference](https://github.com/goloop/maildns/blob/v1.0.0/DOC.md)
+[API reference](https://github.com/goloop/maildns/blob/v1.1.0/DOC.md)
 
 ## message
 
@@ -622,7 +622,7 @@ func attachments(r io.Reader) ([]string, error) {
 ```
 
 [Receiving mail and checking its sender](goloop-handbook/chapters/17-mail-gateway.md)
-· [API reference](https://github.com/goloop/message/blob/v1.0.0/DOC.md)
+· [API reference](https://github.com/goloop/message/blob/v1.0.1/DOC.md)
 
 ## middlewares
 
@@ -679,7 +679,7 @@ func cityName(db *mmdb.Reader, ip netip.Addr, lang string) (string, bool, error)
 ```
 
 [Looking up a visitor's country behind a reverse proxy](goloop-handbook/chapters/13-reverse-proxy.md#country-lookup)
-· [API reference](https://github.com/goloop/mmdb/blob/v1.0.0/DOC.md)
+· [API reference](https://github.com/goloop/mmdb/blob/v1.0.1/DOC.md)
 
 ## mux
 
@@ -890,7 +890,7 @@ func emailAlreadyUsed(err error) bool {
 ```
 
 [Handling errors from PostgreSQL queries](goloop-handbook/chapters/04-postgresql.md#constraint-errors-and-encrypted-fields)
-· [API reference](https://github.com/goloop/pgerr/blob/v1.0.0/DOC.md)
+· [API reference](https://github.com/goloop/pgerr/blob/v1.1.0/DOC.md)
 
 ## proxyproto
 
@@ -907,7 +907,7 @@ func behindBalancer(base net.Listener, balancer netip.Prefix) (net.Listener, err
 }
 ```
 
-[API reference](https://github.com/goloop/proxyproto/blob/v1.0.0/DOC.md)
+[API reference](https://github.com/goloop/proxyproto/blob/v1.1.0/DOC.md)
 
 ## qp
 
@@ -1022,7 +1022,7 @@ func encryptNote(ring *seal.Ring, userID string, note []byte) (string, error) {
 Rebuild the context from the same field name and user ID when calling
 `ring.Open`. This binds the ciphertext to that user's field.
 [Storing sensitive fields in PostgreSQL](goloop-handbook/chapters/04-postgresql.md#constraint-errors-and-encrypted-fields)
-· [API reference](https://github.com/goloop/seal/blob/v1.0.0/DOC.md)
+· [API reference](https://github.com/goloop/seal/blob/v1.0.1/DOC.md)
 
 ## set
 
@@ -1114,7 +1114,7 @@ func inbound(tlsConfig *tls.Config, local func(string) bool, store func(context.
 ```
 
 [Receiving mail and checking its sender](goloop-handbook/chapters/17-mail-gateway.md)
-· [API reference](https://github.com/goloop/smtp/blob/v1.0.0/DOC.md)
+· [API reference](https://github.com/goloop/smtp/blob/v1.1.0/DOC.md)
 
 ## t13n
 
@@ -1596,68 +1596,68 @@ install only the module that closes the specific problem in front of you.
 The first releases of `pgerr`, `seal`, `netguard`, and `mmdb` were published on
 9 December 2026. The first releases of `imap`, `jmap`, `mailauth`, `maildns`,
 `message`, `proxyproto` and `smtp`, and version 1.1.0 of `mail`, `netguard` and
-`pgc`, followed on 23 December 2026. The other versions in the table were recorded
-on 26 November 2026.
+`pgc`, followed on 23 December 2026. The table lists the releases published by
+29 December 2026.
 
 | Module | Version | Changes |
 |---|---|---|
-| [ai](https://github.com/goloop/ai) | [v1.3.0](https://github.com/goloop/ai/tree/v1.3.0) | Keep streaming responses open after headers and accept a leading UTF-8 BOM.
-| [anthropic](https://github.com/goloop/anthropic) | [v1.1.5](https://github.com/goloop/anthropic/tree/v1.1.5) | Keep batch credentials on the configured origin and include tool choice when counting tokens.
-| [app](https://github.com/goloop/app) | [v1.0.1](https://github.com/goloop/app/tree/v1.0.1) | Serve TLS when configured and handle repeated shutdown signals. |
-| [argon2id](https://github.com/goloop/argon2id) | v1.1.2 | Reject oversized encoded hashes before allocating parser fields. |
-| [auth](https://github.com/goloop/auth) | [v1.0.1](https://github.com/goloop/auth/tree/v1.0.1) | Keep refresh token rotations on the same account. |
-| [cli](https://github.com/goloop/cli) | [v1.1.0](https://github.com/goloop/cli/tree/v1.1.0) | Read project rules from a file and honor ADDR in generated services. |
-| [cohere](https://github.com/goloop/cohere) | [v1.1.6](https://github.com/goloop/cohere/tree/v1.1.6) | Validate tool arguments and bound buffered response reads. |
+| [ai](https://github.com/goloop/ai) | [v1.3.1](https://github.com/goloop/ai/tree/v1.3.1) | Reuse the connection on retry and read event streams with fewer allocations. |
+| [anthropic](https://github.com/goloop/anthropic) | [v1.1.6](https://github.com/goloop/anthropic/tree/v1.1.6) | Send the input of every replayed tool call and map stream errors to their statuses. |
+| [app](https://github.com/goloop/app) | [v1.0.2](https://github.com/goloop/app/tree/v1.0.2) | Stop startup on a shutdown request and keep component errors that coincide with shutdown. |
+| [argon2id](https://github.com/goloop/argon2id) | [v1.2.0](https://github.com/goloop/argon2id/tree/v1.2.0) | Fill the lanes of a hash in parallel. |
+| [auth](https://github.com/goloop/auth) | [v1.0.2](https://github.com/goloop/auth/tree/v1.0.2) | Spend the password check when the decoy hash cannot be read. |
+| [cli](https://github.com/goloop/cli) | [v1.2.0](https://github.com/goloop/cli/tree/v1.2.0) | Check file names and links, and scan twice as fast. |
+| [cohere](https://github.com/goloop/cohere) | [v1.1.7](https://github.com/goloop/cohere/tree/v1.1.7) | List every model and check the number of embeddings. |
 | [creem](https://github.com/goloop/creem) | v1.0.0 | Publish the existing payment and webhook API as version 1.0.0. |
-| [deepseek](https://github.com/goloop/deepseek) | [v1.1.6](https://github.com/goloop/deepseek/tree/v1.1.6) | Keep long streams open and report incomplete chat responses. |
-| [env](https://github.com/goloop/env) | [v2.8.4](https://github.com/goloop/env/tree/v2.8.4) | Preserve list elements and check environment entries before writing.
-| [g](https://github.com/goloop/g) | [v2.3.2](https://github.com/goloop/g/tree/v2.3.2) | Handle non-finite parity inputs and keep random floats below the upper bound.
-| [gemini](https://github.com/goloop/gemini) | [v1.2.3](https://github.com/goloop/gemini/tree/v1.2.3) | Preserve signed function calls when replaying conversation history. |
-| [git](#git) | [v0.2.2](https://github.com/goloop/git/tree/v0.2.2) | Repository operations and smart HTTP with reverse-proxy checks.
-| [grok](https://github.com/goloop/grok) | [v1.2.3](https://github.com/goloop/grok/tree/v1.2.3) | Keep long streams open and report incomplete chat responses. |
-| [imap](https://github.com/goloop/imap) | [v1.0.0](https://github.com/goloop/imap/tree/v1.0.0) | IMAP client and server with TLS, IDLE, SORT, THREAD and offline synchronization. |
-| [is](https://github.com/goloop/is) | [v2.4.1](https://github.com/goloop/is/tree/v2.4.1) | Validate URL hostnames and accept year zero in RFC 3339 timestamps. |
-| [jwt](https://github.com/goloop/jwt) | v1.1.1 | Decode null audiences correctly and avoid copying signed token input. |
-| [jmap](https://github.com/goloop/jmap) | [v1.0.0](https://github.com/goloop/jmap/tree/v1.0.0) | Dispatch JMAP batches with result references, filters, blobs and push requests. |
-| [key](https://github.com/goloop/key) | v2.1.1 | Reviewed without code changes. |
-| [kind](https://github.com/goloop/kind) | v1.0.0 | Make shape inspection safe on nil receivers and publish the stable API. |
+| [deepseek](https://github.com/goloop/deepseek) | [v1.1.7](https://github.com/goloop/deepseek/tree/v1.1.7) | Move to ai v1.3.1. |
+| [env](https://github.com/goloop/env) | [v2.8.5](https://github.com/goloop/env/tree/v2.8.5) | Read a comment in place of a value as empty and skip a byte order mark. |
+| [g](https://github.com/goloop/g) | [v2.3.3](https://github.com/goloop/g/tree/v2.3.3) | Fix weekday and microsecond directives in date patterns and speed up filters and date parsing. |
+| [gemini](https://github.com/goloop/gemini) | [v1.2.4](https://github.com/goloop/gemini/tree/v1.2.4) | Count thinking tokens as output and accept prefixed model names. |
+| [git](#git) | [v0.2.3](https://github.com/goloop/git/tree/v0.2.3) | Let cancelled commands clean up their locks and keep unreadable commit dates from failing a listing. |
+| [grok](https://github.com/goloop/grok) | [v1.2.4](https://github.com/goloop/grok/tree/v1.2.4) | Move to ai v1.3.1. |
+| [imap](https://github.com/goloop/imap) | [v1.1.0](https://github.com/goloop/imap/tree/v1.1.0) | Add APPENDLIMIT, graceful shutdown and cheaper mailbox synchronization. |
+| [is](https://github.com/goloop/is) | [v2.4.2](https://github.com/goloop/is/tree/v2.4.2) | Accept the second MasterCard range and check common formats without patterns. |
+| [jwt](https://github.com/goloop/jwt) | [v1.1.2](https://github.com/goloop/jwt/tree/v1.1.2) | Reject tokens with a non-canonical segment encoding and verify faster. |
+| [jmap](https://github.com/goloop/jmap) | [v1.0.1](https://github.com/goloop/jmap/tree/v1.0.1) | Read the request envelope strictly and resolve result references without a JSON round trip. |
+| [key](https://github.com/goloop/key) | [v2.1.2](https://github.com/goloop/key/tree/v2.1.2) | Encode and decode ASCII alphabets as bytes. |
+| [kind](https://github.com/goloop/kind) | [v1.0.1](https://github.com/goloop/kind/tree/v1.0.1) | Make HasField allocation free. |
 | [ledger](https://github.com/goloop/ledger) | [v1.0.1](https://github.com/goloop/ledger/tree/v1.0.1) | Keep retries from changing wallets and settle holds after a full bonus replacement. |
-| [log](https://github.com/goloop/log) | [v2.3.4](https://github.com/goloop/log/tree/v2.3.4) | Preserve slog record timestamps. |
-| [mail](https://github.com/goloop/mail) | [v1.1.0](https://github.com/goloop/mail/tree/v1.1.0) | Expose complete MIME bytes for signing. Render SMTP TLS reports and delivery failure notifications. |
-| [mailauth](https://github.com/goloop/mailauth) | [v1.0.0](https://github.com/goloop/mailauth/tree/v1.0.0) | Verify SPF, DKIM, DMARC and ARC, sign messages and handle reports. |
-| [maildns](https://github.com/goloop/maildns) | [v1.0.0](https://github.com/goloop/maildns/tree/v1.0.0) | Plan and check mail DNS records. Resolve MX, MTA-STS, DANE and DNSBL. |
-| [message](https://github.com/goloop/message) | [v1.0.0](https://github.com/goloop/message/tree/v1.0.0) | Read messages and MIME parts within limits and keep the original bytes. |
-| [middlewares](https://github.com/goloop/middlewares) | [v1.1.0](https://github.com/goloop/middlewares/tree/v1.1.0) | Vary cached CORS responses and optionally cap rate limit storage.
-| [mistral](https://github.com/goloop/mistral) | [v1.1.6](https://github.com/goloop/mistral/tree/v1.1.6) | Reject partial embeddings and validate streaming tool arguments.
-| [mmdb](https://github.com/goloop/mmdb) | [v1.0.0](https://github.com/goloop/mmdb/tree/v1.0.0) | Look up country codes and other geolocation data by IP in MMDB files. |
-| [mobilesam](https://github.com/goloop/mobilesam) | [v0.0.2](https://github.com/goloop/mobilesam/tree/v0.0.2) | ONNX Runtime adapter and HTTP service for prompt-based image segmentation. |
-| [mux](https://github.com/goloop/mux) | v1.4.1 | Reviewed without code changes. |
+| [log](https://github.com/goloop/log) | [v2.4.0](https://github.com/goloop/log/tree/v2.4.0) | Write error fields as text in JSON logs, quote text fields and speed up logging. |
+| [mail](https://github.com/goloop/mail) | [v1.1.1](https://github.com/goloop/mail/tree/v1.1.1) | Authenticate over plain connections beyond localhost and use the sender domain in Message-ID. |
+| [mailauth](https://github.com/goloop/mailauth) | [v1.0.1](https://github.com/goloop/mailauth/tree/v1.0.1) | Keep stray line breaks in DKIM body hashes and tighten SPF and ARC parsing. |
+| [maildns](https://github.com/goloop/maildns) | [v1.1.0](https://github.com/goloop/maildns/tree/v1.1.0) | Judge MX readiness by preference, follow RFC 8461 in policy parsing and run lookups concurrently. |
+| [message](https://github.com/goloop/message) | [v1.0.1](https://github.com/goloop/message/tree/v1.0.1) | Accept messages without a body and reject groups in single-address fields. |
+| [middlewares](https://github.com/goloop/middlewares) | [v1.2.0](https://github.com/goloop/middlewares/tree/v1.2.0) | Limit an IPv6 client by its network and keep ranges uncompressed. |
+| [mistral](https://github.com/goloop/mistral) | [v1.1.7](https://github.com/goloop/mistral/tree/v1.1.7) | Send only parameters the API has and read list-shaped stream content. |
+| [mmdb](https://github.com/goloop/mmdb) | [v1.0.1](https://github.com/goloop/mmdb/tree/v1.0.1) | Walk the search tree without recording the path. |
+| [mobilesam](https://github.com/goloop/mobilesam) | [v0.0.3](https://github.com/goloop/mobilesam/tree/v0.0.3) | Trace masks with segment 0.0.2 and compare the shared secret by digest. |
+| [mux](https://github.com/goloop/mux) | [v1.4.2](https://github.com/goloop/mux/tree/v1.4.2) | Move to resp v2.4.0. |
 | [netguard](https://github.com/goloop/netguard) | [v1.1.0](https://github.com/goloop/netguard/tree/v1.1.0) | Resolve names in guarded clients with a custom DNS resolver. |
-| [norm](https://github.com/goloop/norm) | [v1.0.3](https://github.com/goloop/norm/tree/v1.0.3) | Normalize IP addresses with a single parse. |
-| [observe](https://github.com/goloop/observe) | [v1.0.1](https://github.com/goloop/observe/tree/v1.0.1) | Share in-flight readiness checks between overlapping probes. |
-| [ollama](https://github.com/goloop/ollama) | [v1.1.5](https://github.com/goloop/ollama/tree/v1.1.5) | Keep streams open after headers arrive and detect incomplete responses. |
-| [openai](https://github.com/goloop/openai) | [v1.3.1](https://github.com/goloop/openai/tree/v1.3.1) | Keep streaming calls open and validate generated tool arguments. |
-| [openrouter](https://github.com/goloop/openrouter) | [v1.1.6](https://github.com/goloop/openrouter/tree/v1.1.6) | Report provider error events even after partial output. |
-| [opt](https://github.com/goloop/opt) | v2.4.1 | Preserve literal separators and reject negated non-boolean options. |
+| [norm](https://github.com/goloop/norm) | [v1.0.4](https://github.com/goloop/norm/tree/v1.0.4) | Treat any whitespace as grouping and lowercase a URL only after a leading scheme. |
+| [observe](https://github.com/goloop/observe) | [v1.0.2](https://github.com/goloop/observe/tree/v1.0.2) | Keep a shared readiness check alive when the request that started it is cancelled. |
+| [ollama](https://github.com/goloop/ollama) | [v1.1.6](https://github.com/goloop/ollama/tree/v1.1.6) | Send the tool name with each tool result. |
+| [openai](https://github.com/goloop/openai) | [v1.3.2](https://github.com/goloop/openai/tree/v1.3.2) | Report failed responses and stream errors, and walk every page of a list. |
+| [openrouter](https://github.com/goloop/openrouter) | [v1.1.7](https://github.com/goloop/openrouter/tree/v1.1.7) | Keep streamed tool calls with a shared index apart. |
+| [opt](https://github.com/goloop/opt) | [v2.4.2](https://github.com/goloop/opt/tree/v2.4.2) | Accept a lone dash as an option value and report a bad value once. |
 | [paddle](https://github.com/goloop/paddle) | v1.0.0 | Publish the existing payment and webhook API as version 1.0.0. |
 | [pgc](https://github.com/goloop/pgc) | [v1.1.0](https://github.com/goloop/pgc/tree/v1.1.0) | Apply migrations from an embedded file system and connect through Unix sockets. |
-| [pgerr](https://github.com/goloop/pgerr) | [v1.0.0](https://github.com/goloop/pgerr/tree/v1.0.0) | Read SQLSTATE codes and constraint names from PostgreSQL errors. |
-| [proxyproto](https://github.com/goloop/proxyproto) | [v1.0.0](https://github.com/goloop/proxyproto/tree/v1.0.0) | Read PROXY protocol v2 headers from trusted load balancers. |
-| [qp](https://github.com/goloop/qp) | v2.2.1 | Apply slice clamps and avoid copying fallback values twice. |
-| [resp](https://github.com/goloop/resp) | v2.3.2 | Recognize single-value headers regardless of letter case. |
-| [scs](https://github.com/goloop/scs) | v2.1.2 | Normalize words without an intermediate rune buffer. |
-| [seal](https://github.com/goloop/seal) | [v1.0.0](https://github.com/goloop/seal/tree/v1.0.0) | Encrypt database fields with AES-256-GCM and rotate encryption keys. |
-| [segment](https://github.com/goloop/segment) | [v0.0.1](https://github.com/goloop/segment/tree/v0.0.1) | Go types, masks and exact contours for image segmentation. |
+| [pgerr](https://github.com/goloop/pgerr) | [v1.1.0](https://github.com/goloop/pgerr/tree/v1.1.0) | Read the constraint from a field named Constraint too and follow plain wrappers directly. |
+| [proxyproto](https://github.com/goloop/proxyproto) | [v1.1.0](https://github.com/goloop/proxyproto/tree/v1.1.0) | Accept mapped IPv4 addresses and LOCAL health checks and survive passing accept failures. |
+| [qp](https://github.com/goloop/qp) | [v2.2.2](https://github.com/goloop/qp/tree/v2.2.2) | Tidy punctuation in comments and documentation. |
+| [resp](https://github.com/goloop/resp) | [v2.4.0](https://github.com/goloop/resp/tree/v2.4.0) | Make field projection follow embedded structs and json tag options. |
+| [scs](https://github.com/goloop/scs) | [v2.1.3](https://github.com/goloop/scs/tree/v2.1.3) | Convert styles in one allocation without a string per word. |
+| [seal](https://github.com/goloop/seal) | [v1.0.1](https://github.com/goloop/seal/tree/v1.0.1) | Accept line breaks around key entries and check sealed values faster. |
+| [segment](https://github.com/goloop/segment) | [v0.0.2](https://github.com/goloop/segment/tree/v0.0.2) | Assign holes and rasterize regions in linear time. |
 | [self](https://github.com/goloop/self) | v1.0.1 | Link published releases and update the runnable recipes.
-| [session](https://github.com/goloop/session) | v1.0.0 | Verify cookie signatures without copying their signed prefix. |
-| [set](https://github.com/goloop/set) | v2.1.2 | Handle nil sets consistently and intersect from the smallest input. |
+| [session](https://github.com/goloop/session) | [v1.1.0](https://github.com/goloop/session/tree/v1.1.0) | Load the session from the first valid cookie and end the cookie at the absolute limit. |
+| [set](https://github.com/goloop/set) | [v2.2.0](https://github.com/goloop/set/tree/v2.2.0) | Write sets to JSON in a stable order and make removals safe on a nil set. |
 | [site](https://github.com/goloop/site) | v0.0.1 | No implementation to release. |
-| [slug](https://github.com/goloop/slug) | v2.4.1 | Limit slug buffer allocation to the requested output length. |
-| [smtp](https://github.com/goloop/smtp) | [v1.0.0](https://github.com/goloop/smtp/tree/v1.0.0) | Receive and deliver mail with TLS, SMTPUTF8 and DANE. |
-| [t13n](https://github.com/goloop/t13n) | v2.2.2 | Walk UTF-8 directly and handle large rule offsets safely. |
-| [trit](https://github.com/goloop/trit) | v2.2.1 | Reviewed without code changes. |
+| [slug](https://github.com/goloop/slug) | [v2.4.2](https://github.com/goloop/slug/tree/v2.4.2) | Stop splitting text once a length-limited slug is full. |
+| [smtp](https://github.com/goloop/smtp) | [v1.1.0](https://github.com/goloop/smtp/tree/v1.1.0) | Add pipelining, prompt shutdown and refusals that reach a sending peer. |
+| [t13n](https://github.com/goloop/t13n) | [v2.2.3](https://github.com/goloop/t13n/tree/v2.2.3) | Make transliteration faster without changing its output. |
+| [trit](https://github.com/goloop/trit) | [v2.2.2](https://github.com/goloop/trit/tree/v2.2.2) | Document how a trit round-trips through integer booleans. |
 | [websocket](https://github.com/goloop/websocket) | v1.0.1 | Clamp upgrade read limits and validate split UTF-8 without copying frames. |
-| [yaml](https://github.com/goloop/yaml) | v1.0.1 | Handle recursive values, custom converters, and float32 overflow safely. |
+| [yaml](https://github.com/goloop/yaml) | [v1.0.2](https://github.com/goloop/yaml/tree/v1.0.2) | Keep leading blank lines of folded scalars and read surrogate pair escapes as one character. |
 
 Each runnable handbook recipe lists its minimum module versions in `go.mod`.
 

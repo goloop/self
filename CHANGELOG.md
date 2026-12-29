@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.0] - 2026-12-29
+
+Record the releases published by 29 December 2026 in both version tables and point the API references at them.
 
 Add `imap`, `jmap`, `mailauth`, `maildns`, `message`, `proxyproto`, and `smtp` to both module catalogs, and update `mail`, `netguard`, and `pgc` to 1.1.0. Add a handbook recipe that receives mail and checks its sender.
 
