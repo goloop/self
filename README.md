@@ -25,8 +25,8 @@ The current group is:
   `gemini`, `grok`, `deepseek`, `openrouter`, `ollama`, `mistral`, `cohere`),
   `env`, `g`, `git`, `imap`, `is`, `jmap`, `key`, `kind`, `log`, `mailauth`,
   `maildns`, `message`, `middlewares`, `mmdb`, `mux`, `netguard`, `norm`, `opt`,
-  `pgc`, `pgerr`, `proxyproto`, `qp`, `resp`, `scs`, `seal`, `set`, `slug`,
-  `smtp`, `t13n`, `trit`, `websocket`, `yaml`.
+  `pgc`, `pgerr`, `proxyproto`, `qp`, `queue`, `redis`, `resp`, `scs`, `seal`,
+  `set`, `slug`, `smtp`, `t13n`, `trit`, `websocket`, `yaml`.
 - **Application:** `app`, `observe`, `jwt`, `auth`, `argon2id`, `session`, `mail`, `cli`, `creem`, `paddle`, `ledger`.
 
 Together they cover the boring but important edges of application code: reading
@@ -93,6 +93,8 @@ leaves open:
 | **Handlers** | `qp`, `resp`, `is` | Read typed query parameters, validate input, write JSON/other responses. |
 | **Identity** | `auth`, `argon2id`, `jwt`, `session` | Hash passwords, issue and verify tokens, protect routes, keep browser sessions. |
 | **Data** | `pgc`, `pgerr`, `seal` | Compile SQL into typed Go, classify PostgreSQL errors, and encrypt sensitive fields before storage. |
+| **Background jobs** | `queue` | Run typed jobs from PostgreSQL with retries and schedules, saved in the same transaction as your data. |
+| **Cache and Pub/Sub** | `redis` | Keep shared short-lived data in Redis, run scripts and pass messages between processes. |
 | **Outbound connections** | `netguard` | Check URLs and restrict the destination IPs and ports a client can dial. |
 | **Mail servers** | `smtp`, `mailauth`, `message`, `maildns`, `imap`, `jmap` | Receive and deliver mail, check senders, parse messages, plan DNS records and serve mail clients. |
 | **TCP load balancers** | `proxyproto` | Restore client addresses from PROXY protocol v2 headers. |
@@ -210,6 +212,8 @@ See [Building a service](#building-a-service) for how they fit together.
 - [**pgerr** - PostgreSQL error codes and constraint names](#pgerr)
 - [**proxyproto** - client addresses behind a TCP load balancer](#proxyproto)
 - [**qp** - typed URL query parameter parsing](#qp)
+- [**queue** - background jobs in PostgreSQL](#queue)
+- [**redis** - Redis client with pooling, pipelines and Pub/Sub](#redis)
 - [**resp** - HTTP response helpers on top of net/http](#resp)
 - [**scs** - string case conversion and detection](#scs)
 - [**seal** - authenticated encryption for database fields with key rotation](#seal)
@@ -942,6 +946,80 @@ func handler(w http.ResponseWriter, r *http.Request) {
 
 **Learn more:** [github.com/goloop/qp](https://github.com/goloop/qp) · [reference](https://pkg.go.dev/github.com/goloop/qp/v2)
 
+## queue
+
+`queue` keeps background jobs in PostgreSQL and runs them with typed Go
+workers. A job can be added in the same transaction as the data it concerns:
+commit saves both and rollback removes both. Failed jobs are retried, recurring
+jobs run on a schedule, and unfinished work is recovered after a crash. A job
+can then run more than once, so make external operations idempotent.
+
+```go
+type Welcome struct {
+	UserID int64 `json:"user_id"`
+}
+
+func (Welcome) Kind() string { return "user.welcome" }
+
+type WelcomeWorker struct {
+	Send func(ctx context.Context, userID int64) error
+}
+
+func (w WelcomeWorker) Work(ctx context.Context, job *queue.Job[Welcome]) error {
+	return w.Send(ctx, job.Args.UserID)
+}
+```
+
+### Together with pgc
+
+`queue` needs only `database/sql`, so it works with any PostgreSQL driver for
+it. The `pg` package in [pgc](#pgc) is one, and its connector also wakes workers
+as soon as a transaction commits. One pool serves the generated queries and the
+jobs. Error checks are omitted here:
+
+```go
+connector, err := pg.NewConnector(cfg) // cfg from pg.ParseConfig
+pool := sql.OpenDB(connector)
+
+jobs, err := queue.NewClient(pool, queue.Config{
+	Workers:  workers,
+	Queues:   map[string]queue.QueueConfig{"default": {MaxWorkers: 4}},
+	Notifier: connector, // wake workers on commit
+})
+
+// In a request: tx is a *sql.Tx from the same pool.
+user, err := db.New(pool).WithTx(tx).CreateUser(ctx, email, name)
+_, err = jobs.InsertTx(ctx, tx, Welcome{UserID: user.ID}, nil)
+err = tx.Commit()
+```
+
+Run `pgc migrate` for the application tables and `queue.Migrate` for the queue
+tables. Each keeps its own history. Take `pgc` alone when there is no background
+work, or `queue` alone with the driver you already have. This pairing was
+checked with pgc v1.4.1 and queue v1.3.0.
+
+**Learn more:** [github.com/goloop/queue](https://github.com/goloop/queue) · [reference](https://pkg.go.dev/github.com/goloop/queue)
+
+## redis
+
+`redis` is a client for a standalone Redis server. It speaks RESP2 and RESP3
+and uses only the standard library. One client is shared across goroutines and
+keeps a bounded connection pool. It has typed commands, pipelines,
+transactions, scripts and Pub/Sub, and `Do` covers everything else. When a
+connection breaks during a write, the error tells whether the server may have
+applied it.
+
+```go
+opts, err := redis.ParseURL("redis://localhost:6379/0")
+c, err := redis.NewClient(opts)
+defer c.Close()
+
+err = c.Set(ctx, "greeting", "hello", time.Minute)
+value, err := c.Get(ctx, "greeting") // redis.ErrNil when the key is missing
+```
+
+**Learn more:** [github.com/goloop/redis](https://github.com/goloop/redis) · [reference](https://pkg.go.dev/github.com/goloop/redis)
+
 ## resp
 
 `resp` is a thin helper layer over `net/http` for writing common HTTP
@@ -1571,6 +1649,10 @@ and `g` inside business logic, `key` for public reversible IDs, `kind` when a
 parser or decoder needs to introspect types, `scs`, `slug` and `t13n` for
 string processing, and `trit` whenever unknown state is a first-class value.
 
+Use `queue` for work that must survive a restart, such as sending mail or
+rebuilding a report. With `pgc` it shares one pool and one transaction. Use
+`redis` for caches, counters with a lifetime and messages between processes.
+
 Use `pgerr` when a response depends on which database constraint failed, and
 `seal` when a stored field needs to be encrypted and read back later. For a
 URL a user wants your service to fetch, use `netguard`. For a country lookup
@@ -1597,58 +1679,60 @@ The first releases of `pgerr`, `seal`, `netguard`, and `mmdb` were published on
 9 December 2026. The first releases of `imap`, `jmap`, `mailauth`, `maildns`,
 `message`, `proxyproto` and `smtp`, and version 1.1.0 of `mail`, `netguard` and
 `pgc`, followed on 23 December 2026. The table lists the releases published by
-29 December 2026.
+31 December 2026.
 
 | Module | Version | Changes |
 |---|---|---|
-| [ai](https://github.com/goloop/ai) | [v1.3.3](https://github.com/goloop/ai/tree/v1.3.3) | Close a discarded response body once even when the retry timer fires. |
-| [anthropic](https://github.com/goloop/anthropic) | [v1.1.7](https://github.com/goloop/anthropic/tree/v1.1.7) | Use ai v1.3.3 for retries. |
-| [app](https://github.com/goloop/app) | [v1.0.3](https://github.com/goloop/app/tree/v1.0.3) | Report a fatal error that a failed start used to hide. |
+| [ai](https://github.com/goloop/ai) | [v1.3.4](https://github.com/goloop/ai/tree/v1.3.4) | Decode a fenced JSON reply that has code fences inside its strings. |
+| [anthropic](https://github.com/goloop/anthropic) | [v1.2.0](https://github.com/goloop/anthropic/tree/v1.2.0) | Keep a reply whose web search failed and report the search error. |
+| [app](https://github.com/goloop/app) | [v1.0.4](https://github.com/goloop/app/tree/v1.0.4) | Count one shutdown signal once, so components have time to stop. |
 | [argon2id](https://github.com/goloop/argon2id) | [v1.2.0](https://github.com/goloop/argon2id/tree/v1.2.0) | Fill the lanes of a hash in parallel. |
-| [auth](https://github.com/goloop/auth) | [v1.0.2](https://github.com/goloop/auth/tree/v1.0.2) | Spend the password check when the decoy hash cannot be read. |
-| [cli](https://github.com/goloop/cli) | [v1.2.2](https://github.com/goloop/cli/tree/v1.2.2) | Recognise the rule file through a link and refuse module paths Go rejects. |
-| [cohere](https://github.com/goloop/cohere) | [v1.1.9](https://github.com/goloop/cohere/tree/v1.1.9) | Use ai v1.3.3 for retries. |
+| [auth](https://github.com/goloop/auth) | [v1.0.3](https://github.com/goloop/auth/tree/v1.0.3) | Check that signing out everywhere catches sessions being rotated. |
+| [cli](https://github.com/goloop/cli) | [v1.2.3](https://github.com/goloop/cli/tree/v1.2.3) | Use app v1.0.4 in new projects. |
+| [cohere](https://github.com/goloop/cohere) | [v1.2.0](https://github.com/goloop/cohere/tree/v1.2.0) | Report errors and timeouts inside a stream and end it at the final event. |
 | [creem](https://github.com/goloop/creem) | [v1.0.0](https://github.com/goloop/creem/tree/v1.0.0) | Publish the existing payment and webhook API as version 1.0.0. |
-| [deepseek](https://github.com/goloop/deepseek) | [v1.1.8](https://github.com/goloop/deepseek/tree/v1.1.8) | Use ai v1.3.3 for retries. |
-| [env](https://github.com/goloop/env) | [v2.8.5](https://github.com/goloop/env/tree/v2.8.5) | Read a comment in place of a value as empty and skip a byte order mark. |
+| [deepseek](https://github.com/goloop/deepseek) | [v1.1.9](https://github.com/goloop/deepseek/tree/v1.1.9) | Return the reasoning with tool calls and report errors inside a stream. |
+| [env](https://github.com/goloop/env) | [v2.8.6](https://github.com/goloop/env/tree/v2.8.6) | Write values with a dollar sign so that they read back unchanged. |
 | [g](https://github.com/goloop/g) | [v2.3.4](https://github.com/goloop/g/tree/v2.3.4) | Keep NaN from the second slice in the symmetric difference. |
-| [gemini](https://github.com/goloop/gemini) | [v1.2.6](https://github.com/goloop/gemini/tree/v1.2.6) | Use ai v1.3.3 for retries. |
-| [git](#git) | [v0.2.5](https://github.com/goloop/git/tree/v0.2.5) | Use a pidfd to signal the original process group on Linux kernels that support it. |
-| [grok](https://github.com/goloop/grok) | [v1.2.5](https://github.com/goloop/grok/tree/v1.2.5) | Use ai v1.3.3 for retries. |
-| [imap](https://github.com/goloop/imap) | [v1.1.1](https://github.com/goloop/imap/tree/v1.1.1) | Act once on a UID repeated in a long selection. |
-| [is](https://github.com/goloop/is) | [v2.4.2](https://github.com/goloop/is/tree/v2.4.2) | Accept the second MasterCard range and check common formats without patterns. |
+| [gemini](https://github.com/goloop/gemini) | [v1.3.0](https://github.com/goloop/gemini/tree/v1.3.0) | Turn an error event in a stream into an API error. |
+| [git](#git) | [v0.3.0](https://github.com/goloop/git/tree/v0.3.0) | Hide refs from clones and protect them from pushes. |
+| [grok](https://github.com/goloop/grok) | [v1.2.6](https://github.com/goloop/grok/tree/v1.2.6) | Report errors inside a stream and send empty tool arguments as an object. |
+| [imap](https://github.com/goloop/imap) | [v1.1.2](https://github.com/goloop/imap/tree/v1.1.2) | Keep the other fields when one message header is damaged. |
+| [is](https://github.com/goloop/is) | [v2.4.3](https://github.com/goloop/is/tree/v2.4.3) | Check reserved words of R, Perl and Ruby in their real letter case. |
 | [jwt](https://github.com/goloop/jwt) | [v1.1.2](https://github.com/goloop/jwt/tree/v1.1.2) | Reject tokens with a non-canonical segment encoding and verify faster. |
 | [jmap](https://github.com/goloop/jmap) | [v1.0.3](https://github.com/goloop/jmap/tree/v1.0.3) | Accept result references that fit exactly within `MaxResultBytes`. |
 | [key](https://github.com/goloop/key) | [v2.1.2](https://github.com/goloop/key/tree/v2.1.2) | Encode and decode ASCII alphabets as bytes. |
 | [kind](https://github.com/goloop/kind) | [v1.0.1](https://github.com/goloop/kind/tree/v1.0.1) | Make HasField allocation free. |
 | [ledger](https://github.com/goloop/ledger) | [v1.0.1](https://github.com/goloop/ledger/tree/v1.0.1) | Keep retries from changing wallets and settle holds after a full bonus replacement. |
 | [log](https://github.com/goloop/log) | [v2.4.1](https://github.com/goloop/log/tree/v2.4.1) | Keep a private copy of the outputs passed to SetOutputs. |
-| [mail](https://github.com/goloop/mail) | [v1.1.1](https://github.com/goloop/mail/tree/v1.1.1) | Authenticate over plain connections beyond localhost and use the sender domain in Message-ID. |
+| [mail](https://github.com/goloop/mail) | [v1.2.1](https://github.com/goloop/mail/tree/v1.2.1) | Reject an address with a space or an angle bracket and keep the context error from Send. |
 | [mailauth](https://github.com/goloop/mailauth) | [v1.0.2](https://github.com/goloop/mailauth/tree/v1.0.2) | Ignore mechanisms after the first all when judging an SPF record unsafe. |
 | [maildns](https://github.com/goloop/maildns) | [v1.2.0](https://github.com/goloop/maildns/tree/v1.2.0) | Run lookups together only for a resolver that allows it and reject MTA-STS fields without a value. |
 | [message](https://github.com/goloop/message) | [v1.0.1](https://github.com/goloop/message/tree/v1.0.1) | Accept messages without a body and reject groups in single-address fields. |
-| [middlewares](https://github.com/goloop/middlewares) | [v1.2.0](https://github.com/goloop/middlewares/tree/v1.2.0) | Limit an IPv6 client by its network and keep ranges uncompressed. |
-| [mistral](https://github.com/goloop/mistral) | [v1.1.9](https://github.com/goloop/mistral/tree/v1.1.9) | Use ai v1.3.3 for retries. |
+| [middlewares](https://github.com/goloop/middlewares) | [v1.2.1](https://github.com/goloop/middlewares/tree/v1.2.1) | Drop the headers of an unfinished response before the recoverer sends a 500. |
+| [mistral](https://github.com/goloop/mistral) | [v1.1.10](https://github.com/goloop/mistral/tree/v1.1.10) | Report errors inside a stream, including an error finish reason. |
 | [mmdb](https://github.com/goloop/mmdb) | [v1.0.1](https://github.com/goloop/mmdb/tree/v1.0.1) | Walk the search tree without recording the path. |
 | [mobilesam](https://github.com/goloop/mobilesam) | [v0.0.4](https://github.com/goloop/mobilesam/tree/v0.0.4) | Use segment v0.0.3 for mask contours. |
 | [mux](https://github.com/goloop/mux) | [v1.4.3](https://github.com/goloop/mux/tree/v1.4.3) | Move to resp v2.4.1. |
 | [netguard](https://github.com/goloop/netguard) | [v1.1.0](https://github.com/goloop/netguard/tree/v1.1.0) | Resolve names in guarded clients with a custom DNS resolver. |
 | [norm](https://github.com/goloop/norm) | [v1.0.4](https://github.com/goloop/norm/tree/v1.0.4) | Treat any whitespace as grouping and lowercase a URL only after a leading scheme. |
 | [observe](https://github.com/goloop/observe) | [v1.0.2](https://github.com/goloop/observe/tree/v1.0.2) | Keep a shared readiness check alive when the request that started it is cancelled. |
-| [ollama](https://github.com/goloop/ollama) | [v1.1.7](https://github.com/goloop/ollama/tree/v1.1.7) | Use ai v1.3.3 for retries. |
-| [openai](https://github.com/goloop/openai) | [v1.3.4](https://github.com/goloop/openai/tree/v1.3.4) | Use ai v1.3.3 for retries. |
-| [openrouter](https://github.com/goloop/openrouter) | [v1.1.9](https://github.com/goloop/openrouter/tree/v1.1.9) | Use ai v1.3.3 for retries. |
+| [ollama](https://github.com/goloop/ollama) | [v1.2.0](https://github.com/goloop/ollama/tree/v1.2.0) | Give repeated calls of one function different IDs and refuse images given only by URL. |
+| [openai](https://github.com/goloop/openai) | [v1.3.5](https://github.com/goloop/openai/tree/v1.3.5) | End a Responses stream at its final event. |
+| [openrouter](https://github.com/goloop/openrouter) | [v1.1.10](https://github.com/goloop/openrouter/tree/v1.1.10) | Send empty arguments of a repeated tool call as an object. |
 | [opt](https://github.com/goloop/opt) | [v2.4.2](https://github.com/goloop/opt/tree/v2.4.2) | Accept a lone dash as an option value and report a bad value once. |
 | [paddle](https://github.com/goloop/paddle) | [v1.0.0](https://github.com/goloop/paddle/tree/v1.0.0) | Publish the existing payment and webhook API as version 1.0.0. |
-| [pgc](https://github.com/goloop/pgc) | [v1.1.0](https://github.com/goloop/pgc/tree/v1.1.0) | Apply migrations from an embedded file system and connect through Unix sockets. |
+| [pgc](https://github.com/goloop/pgc) | [v1.4.1](https://github.com/goloop/pgc/tree/v1.4.1) | Generate code that compiles when a query name matches a Go identifier. |
 | [pgerr](https://github.com/goloop/pgerr) | [v1.1.0](https://github.com/goloop/pgerr/tree/v1.1.0) | Read the constraint from a field named Constraint too and follow plain wrappers directly. |
 | [proxyproto](https://github.com/goloop/proxyproto) | [v1.1.1](https://github.com/goloop/proxyproto/tree/v1.1.1) | Refuse a LOCAL command that is not allowed before reading its block. |
 | [qp](https://github.com/goloop/qp) | [v2.2.2](https://github.com/goloop/qp/tree/v2.2.2) | Tidy punctuation in comments and documentation. |
-| [resp](https://github.com/goloop/resp) | [v2.4.1](https://github.com/goloop/resp/tree/v2.4.1) | Settle clashing field names and omitzero the way encoding/json does. |
+| [queue](https://github.com/goloop/queue) | [v1.3.0](https://github.com/goloop/queue/tree/v1.3.0) | Let a worker choose the lease for its kind of job. |
+| [redis](https://github.com/goloop/redis) | [v1.1.0](https://github.com/goloop/redis/tree/v1.1.0) | Send a transaction in one round trip after the first. |
+| [resp](https://github.com/goloop/resp) | [v2.4.2](https://github.com/goloop/resp/tree/v2.4.2) | Set headers only after the body is encoded and escape Location and Link values. |
 | [scs](https://github.com/goloop/scs) | [v2.1.3](https://github.com/goloop/scs/tree/v2.1.3) | Convert styles in one allocation without a string per word. |
 | [seal](https://github.com/goloop/seal) | [v1.0.1](https://github.com/goloop/seal/tree/v1.0.1) | Accept line breaks around key entries and check sealed values faster. |
 | [segment](https://github.com/goloop/segment) | [v0.0.4](https://github.com/goloop/segment/tree/v0.0.4) | Explain the cost of sorting crossings and filling pixels, with benchmarks for different widths. |
-| [self](https://github.com/goloop/self) | [v1.2.1](https://github.com/goloop/self/tree/v1.2.1) | Update both release tables and link to the matching API documentation. |
+| [self](https://github.com/goloop/self) | [v1.2.2](https://github.com/goloop/self/tree/v1.2.2) | Add `queue` and `redis` and update both release tables. |
 | [session](https://github.com/goloop/session) | [v1.1.0](https://github.com/goloop/session/tree/v1.1.0) | Load the session from the first valid cookie and end the cookie at the absolute limit. |
 | [set](https://github.com/goloop/set) | [v2.2.2](https://github.com/goloop/set/tree/v2.2.2) | Document JSON arrays for named byte types with custom marshaling methods. |
 | [site](https://github.com/goloop/site) | [v0.0.1](https://github.com/goloop/site/tree/v0.0.1) | No implementation to release. |
@@ -1657,7 +1741,7 @@ The first releases of `pgerr`, `seal`, `netguard`, and `mmdb` were published on
 | [t13n](https://github.com/goloop/t13n) | [v2.2.3](https://github.com/goloop/t13n/tree/v2.2.3) | Make transliteration faster without changing its output. |
 | [trit](https://github.com/goloop/trit) | [v2.2.2](https://github.com/goloop/trit/tree/v2.2.2) | Document how a trit round-trips through integer booleans. |
 | [websocket](https://github.com/goloop/websocket) | [v1.0.1](https://github.com/goloop/websocket/tree/v1.0.1) | Clamp upgrade read limits and validate split UTF-8 without copying frames. |
-| [yaml](https://github.com/goloop/yaml) | [v1.0.4](https://github.com/goloop/yaml/tree/v1.0.4) | Preserve tabs and non-breaking spaces in block scalars and check indentation around blank lines and comments. |
+| [yaml](https://github.com/goloop/yaml) | [v1.0.5](https://github.com/goloop/yaml/tree/v1.0.5) | Skip nil embedded pointers and read integers above the int64 range into uint64. |
 
 Each runnable handbook recipe lists its minimum module versions in `go.mod`.
 

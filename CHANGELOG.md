@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.2.2] - 2026-12-31
+
+Add `queue` and `redis` to both module catalogs and show how `queue` works together with `pgc`. Record the releases published on 31 December 2026 in both version tables.
+
 ## [1.2.1] - 2026-12-29
 
 Update the English and Ukrainian catalogs for the latest patch releases,
