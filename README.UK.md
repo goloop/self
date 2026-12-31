@@ -413,7 +413,7 @@ func eachMessage(ctx context.Context, user, password string, visit func(imap.Ent
 }
 ```
 
-[Довідник API](https://github.com/goloop/imap/blob/v1.1.1/DOC.UK.md)
+[Довідник API](https://github.com/goloop/imap/blob/v1.2.0/DOC.UK.md)
 
 ## is
 
@@ -1703,7 +1703,7 @@ goloop-first проєкт, тож ти стартуєш із робочого с
 | [gemini](https://github.com/goloop/gemini) | [v1.3.0](https://github.com/goloop/gemini/tree/v1.3.0) | Подія помилки в потоці стає помилкою API. |
 | [git](#git) | [v0.3.0](https://github.com/goloop/git/tree/v0.3.0) | Приховує refs від clone і захищає їх від push. |
 | [grok](https://github.com/goloop/grok) | [v1.2.6](https://github.com/goloop/grok/tree/v1.2.6) | Повідомляє про помилки всередині потоку й надсилає порожні аргументи інструмента як об’єкт. |
-| [imap](https://github.com/goloop/imap) | [v1.1.2](https://github.com/goloop/imap/tree/v1.1.2) | Один пошкоджений заголовок листа не губить решту полів. |
+| [imap](https://github.com/goloop/imap) | [v1.2.0](https://github.com/goloop/imap/tree/v1.2.0) | Відрізняє збій сховища під час входу від неправильного пароля й окремо обмежує розмір нових листів. |
 | [is](https://github.com/goloop/is) | [v2.4.3](https://github.com/goloop/is/tree/v2.4.3) | Зарезервовані слова R, Perl і Ruby звіряються у справжньому регістрі. |
 | [jwt](https://github.com/goloop/jwt) | [v1.1.2](https://github.com/goloop/jwt/tree/v1.1.2) | Відхиляє токени з неканонічним кодуванням сегментів і перевіряє швидше. |
 | [jmap](https://github.com/goloop/jmap) | [v1.0.3](https://github.com/goloop/jmap/tree/v1.0.3) | Приймає посилання на результат, розмір якого точно дорівнює `MaxResultBytes`. |
@@ -1738,7 +1738,7 @@ goloop-first проєкт, тож ти стартуєш із робочого с
 | [scs](https://github.com/goloop/scs) | [v2.1.3](https://github.com/goloop/scs/tree/v2.1.3) | Стилі перетворюються за одну алокацію, без рядка на кожне слово. |
 | [seal](https://github.com/goloop/seal) | [v1.0.1](https://github.com/goloop/seal/tree/v1.0.1) | Приймає розриви рядків довкола записів ключів і швидше перевіряє зашифровані значення. |
 | [segment](https://github.com/goloop/segment) | [v0.0.4](https://github.com/goloop/segment/tree/v0.0.4) | Пояснює витрати на сортування перетинів і заливку пікселів та додає виміри для різної ширини. |
-| [self](https://github.com/goloop/self) | [v1.2.2](https://github.com/goloop/self/tree/v1.2.2) | Додає `queue` і `redis` та оновлює обидві таблиці версій. |
+| [self](https://github.com/goloop/self) | [v1.2.3](https://github.com/goloop/self/tree/v1.2.3) | Додає в таблицю imap v1.2.0. |
 | [session](https://github.com/goloop/session) | [v1.1.0](https://github.com/goloop/session/tree/v1.1.0) | Сесія завантажується з першої чинної кукі, а кукі закінчується на абсолютній межі. |
 | [set](https://github.com/goloop/set) | [v2.2.2](https://github.com/goloop/set/tree/v2.2.2) | Описує JSON-масиви для іменованих типів байтів із власними методами кодування. |
 | [site](https://github.com/goloop/site) | [v0.0.1](https://github.com/goloop/site/tree/v0.0.1) | Репозиторій містить лише концепцію порталу, без go.mod і виконуваного коду. Реліз v1 програмного модуля не створюється за відсутності реалізації. |

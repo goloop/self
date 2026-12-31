@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.2.3] - 2026-12-31
+
+Record imap v1.2.0 in both version tables and point its API references at that release.
+
 ## [1.2.2] - 2026-12-31
 
 Add `queue` and `redis` to both module catalogs and show how `queue` works together with `pgc`. Record the releases published on 31 December 2026 in both version tables.

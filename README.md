@@ -410,7 +410,7 @@ func eachMessage(ctx context.Context, user, password string, visit func(imap.Ent
 }
 ```
 
-[API reference](https://github.com/goloop/imap/blob/v1.1.1/DOC.md)
+[API reference](https://github.com/goloop/imap/blob/v1.2.0/DOC.md)
 
 ## is
 
@@ -1697,7 +1697,7 @@ The first releases of `pgerr`, `seal`, `netguard`, and `mmdb` were published on
 | [gemini](https://github.com/goloop/gemini) | [v1.3.0](https://github.com/goloop/gemini/tree/v1.3.0) | Turn an error event in a stream into an API error. |
 | [git](#git) | [v0.3.0](https://github.com/goloop/git/tree/v0.3.0) | Hide refs from clones and protect them from pushes. |
 | [grok](https://github.com/goloop/grok) | [v1.2.6](https://github.com/goloop/grok/tree/v1.2.6) | Report errors inside a stream and send empty tool arguments as an object. |
-| [imap](https://github.com/goloop/imap) | [v1.1.2](https://github.com/goloop/imap/tree/v1.1.2) | Keep the other fields when one message header is damaged. |
+| [imap](https://github.com/goloop/imap) | [v1.2.0](https://github.com/goloop/imap/tree/v1.2.0) | Tell a storage failure during login from a wrong password and limit new messages separately. |
 | [is](https://github.com/goloop/is) | [v2.4.3](https://github.com/goloop/is/tree/v2.4.3) | Check reserved words of R, Perl and Ruby in their real letter case. |
 | [jwt](https://github.com/goloop/jwt) | [v1.1.2](https://github.com/goloop/jwt/tree/v1.1.2) | Reject tokens with a non-canonical segment encoding and verify faster. |
 | [jmap](https://github.com/goloop/jmap) | [v1.0.3](https://github.com/goloop/jmap/tree/v1.0.3) | Accept result references that fit exactly within `MaxResultBytes`. |
@@ -1732,7 +1732,7 @@ The first releases of `pgerr`, `seal`, `netguard`, and `mmdb` were published on
 | [scs](https://github.com/goloop/scs) | [v2.1.3](https://github.com/goloop/scs/tree/v2.1.3) | Convert styles in one allocation without a string per word. |
 | [seal](https://github.com/goloop/seal) | [v1.0.1](https://github.com/goloop/seal/tree/v1.0.1) | Accept line breaks around key entries and check sealed values faster. |
 | [segment](https://github.com/goloop/segment) | [v0.0.4](https://github.com/goloop/segment/tree/v0.0.4) | Explain the cost of sorting crossings and filling pixels, with benchmarks for different widths. |
-| [self](https://github.com/goloop/self) | [v1.2.2](https://github.com/goloop/self/tree/v1.2.2) | Add `queue` and `redis` and update both release tables. |
+| [self](https://github.com/goloop/self) | [v1.2.3](https://github.com/goloop/self/tree/v1.2.3) | Record imap v1.2.0. |
 | [session](https://github.com/goloop/session) | [v1.1.0](https://github.com/goloop/session/tree/v1.1.0) | Load the session from the first valid cookie and end the cookie at the absolute limit. |
 | [set](https://github.com/goloop/set) | [v2.2.2](https://github.com/goloop/set/tree/v2.2.2) | Document JSON arrays for named byte types with custom marshaling methods. |
 | [site](https://github.com/goloop/site) | [v0.0.1](https://github.com/goloop/site/tree/v0.0.1) | No implementation to release. |
